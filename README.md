@@ -1,14 +1,14 @@
 # Visual Terminal Code
 
-**A terminal-native, AI-integrated development environment.**
+**A terminal-native IDE with integrated coding agents, contextual autocomplete, web research and persistent project memory.**
 
-Visual Terminal Code (`tcode`) combines a visual source editor, filesystem explorer, native system terminals, autonomous coding agents, contextual inline autocomplete and persistent project memory into a single terminal application.
+`tcode` brings a visual source editor, filesystem explorer, native host terminals and model-driven development into a single Linux terminal. Built on [OpenTUI](https://github.com/anomalyco/opentui) and [Bun](https://bun.sh), without Electron, a browser or a separate IDE.
 
-Built with OpenTUI and Bun. No Electron, browser, Node.js installation or external IDE required.
+![Version](https://img.shields.io/badge/version-0.1.29-gray) ![Platform](https://img.shields.io/badge/platform-Linux-gray) ![Status](https://img.shields.io/badge/status-experimental-gray)
 
-## Installation
+## Install / update
 
-Install directly from GitHub:
+Run the same command for a fresh installation or an upgrade:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/robit-man/visual-terminal-code/main/code.sh -o /tmp/tcode-install.sh && bash /tmp/tcode-install.sh --setup-only
@@ -20,478 +20,297 @@ Then launch from any directory:
 tcode
 ```
 
-If your shell cannot locate `tcode`, add the user executable directory to your PATH:
+If `tcode` is not yet on your PATH:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
+hash -r
 ```
 
-The installer automatically provisions Bun, OpenTUI and required system dependencies. Subsequent launches reuse the installed runtime.
+Add the export to your shell startup configuration if needed. Verify the active release with `tcode --version` (currently `tcode 0.1.29`).
 
-Linux x86-64 and ARM64 are targeted. Internet access is required for initial installation.
+The standalone Bash launcher automatically provisions missing prerequisites, Bun and OpenTUI. Linux x86-64 and ARM64 are targeted, including glibc and musl systems. No preinstalled Bun, Node.js, npm or compiler is required. Initial setup requires internet access, Bash and ordinary base OS utilities; the one-liner additionally requires curl. If curl is unavailable, download `code.sh` using another available method and run `bash code.sh --setup-only`. Administrator privileges may be requested only for missing system packages. Run the launcher as your ordinary user, not with sudo.
 
-Alternatively, download and launch the standalone script directly:
+### Automatic command takeover
 
-```bash
-bash code.sh
-```
+Each successful upgrade replaces the existing managed `tcode` launcher, including managed duplicates in accessible user-owned PATH directories. The previous launcher stays active if dependency provisioning fails. Unrelated executables and symlinks are not overwritten. Existing workspace preferences, conversations, approvals and memory are preserved. Older application versions remain on disk.
 
 ## Usage
 
-Open the current working directory:
-
 ```bash
-tcode
+cd ~/projects/my-project
+tcode                      # Open the invoking shell's current directory
+tcode ~/projects/another    # Open a different workspace
+tcode --version            # Print the active release
 ```
 
-Open a specific project:
-
-```bash
-tcode ~/projects/my-project
-```
-
-Start a new project:
-
-```bash
-mkdir my-project
-cd my-project
-tcode
-```
-
-Previously opened directories automatically restore their saved workspace configuration, agent sessions, task plans and associated memory.
+A new directory starts a fresh workspace. Previously opened directories recall their saved configuration and agent sessions. Use **File → Open folder** to switch workspaces inside the application.
 
 ## Interface
 
 ```text
  File  Edit  View  Search  Git  Terminal  Agent
- /workspace    │ main.py   utils.py   +    │ +  Agent sessions
-               │                          │
- ▾ src         │ 1  import torch          │ [ Manual approve ]
-   main.py     │ 2                        │ ollama: model
-   utils.py    │ 3  def index_files():    │
- ▸ tests       │ 4      ...               │ ▸ Reasoning
- ▸ .venv       │                          │ ▸ Read file: main.py
- README.md     │                          │ ▸ Ran shell: pytest
-               ├──────────────────────────┤
-               │ + | - x [shell 1]        │ Implementation complete.
-               │                          │
-               │ $                        ├──────────────────────
-               │                          │ Ask about the project...
-               │                          │ [ Send ]
-               │                          │ Ctx 4,096/32,768
+ /project        │ main.ts   utils.ts   +       │ +  Session 1  Session 2
+                 │                              │ [ Manual approve ]
+ ▾ src           │  1  import { api } ...       │ ollama: model
+   main.ts       │  2                           │
+   utils.ts      │  3  const app = ...          │ ▸ Reasoning
+ ▸ tests         │                              │ ▸ Read file: src/main.ts
+ ▸ .venv         │                              │ ▸ Ran shell: npm test
+ README.md       ├──────────────────────────────┤
+                 │ + | - x [shell 1] [shell 2]  │ Implementation complete.
+                 │                              ├─────────────────────────
+                 │ $                            │ Ask about the project…
+                 │                              │ [ Send ]
+                 │                              │ Ctx ~4096/8192 · free …
 ```
 
-The interface uses minimal grayscale styling, connected draggable pane boundaries, colored source syntax and native terminal output.
+*Layout schematic, not a screenshot.* The interface is grayscale, with colored source syntax and native terminal output. Shared thin boundaries are draggable; menus and confirmations appear as centered modal overlays.
 
-## Features
+## Development environment
 
-### Development environment
+- **Explorer:** directory navigation, automatic refresh, hidden-file toggle, drag-and-drop moves with live previews, file creation and permanent deletion with confirmation. Use **View → Show hidden files** to expose entries such as `.venv` and `.git`.
+- **Editor:** multiple file tabs, drag-to-split editor groups, lexical syntax highlighting, undo/redo, search and atomic saves with conflict detection.
+- **Terminal:** independent native PTY tabs and split panes; drag tabs between groups without restarting their processes. Existing host PATH, shell profiles and authentication configuration are inherited.
+- **Git:** status, diffs, stage, unstage and commit operations.
+- **Agent:** persistent session tabs, streaming inference, expandable reasoning and tool receipts, approval controls and active steering.
 
-- Interactive filesystem explorer with automatic refresh.
-- File and directory drag-and-drop with live relocation previews.
-- Hidden-file visibility controls.
-- File creation, deletion, importing and workspace navigation.
-- Multiple editor tabs and recursively split editor panes.
-- Syntax highlighting, undo/redo, search and atomic file saves.
-- Git status, diffs, staging, unstaging and commits.
-- Mouse-driven pane resizing and contextual modal dialogs.
-- Native host terminal sessions with independent tabs and split panes.
+Existing installations of Codex, Claude Code, OpenCode, Python, Git, Docker and other system tools can be used from the embedded terminal, subject to their own installation and authentication requirements. The terminal is not a container or sandbox. Agent shell commands start in the canonical workspace directory; interactive terminal sessions can subsequently change directory normally.
 
-### Native terminal access
-
-Integrated terminals run directly on the host system under the current user account.
-
-Existing executables, shell configuration, environment variables and authentication are inherited, allowing existing installations of tools such as:
-
-- Codex
-- Claude Code
-- OpenCode
-- Git
-- Docker
-- Python
-- Ollama
-
-No separate container or isolated shell environment is required.
-
-### Autonomous coding agents
-
-The integrated agent can inspect, create, modify and verify project implementations directly.
-
-Capabilities include:
-
-- Adaptive planning and persistent task tracking.
-- Automatic source file creation and modification.
-- Unified patch application.
-- Raw shell command execution.
-- Repository inspection and code search.
-- Symbol and dependency discovery.
-- Git diff inspection.
-- Streaming responses, tool calls and shell output.
-- Expandable provider-exposed reasoning traces.
-- Active steering during execution.
-- Multiple persistent agent conversations.
-- Context-aware memory retrieval and compaction.
-
-Agent execution has no fixed tool-round limit. Repeated-grounding detection helps prevent stalled agents from continuously inspecting the same environment without making implementation progress.
-
-### Inference providers
-
-Visual Terminal Code supports local and remote inference through Ollama and OpenRouter.
-
-| Provider | Agent | Autocomplete | Tool calling |
-|---|---|---|---|
-| Ollama | Supported | Supported | Model dependent |
-| OpenRouter | Supported | Supported | Model dependent |
-
-Models can be selected directly from the Agent menu.
+## Inference providers
 
 ### Ollama
 
-Use an existing local or remote Ollama instance:
+Connect to an existing Ollama instance and select a model from the Agent menu:
 
 ```bash
-OLLAMA_HOST=http://localhost:11434 \
-OPENWORK_MODEL=your-model \
-tcode
+OLLAMA_HOST=http://localhost:11434 OPENWORK_MODEL=your-model tcode
 ```
 
-Ollama and model weights must be installed separately.
-
-A different model can be assigned specifically to autocomplete:
+Use a separate, smaller completion model for responsive autocomplete:
 
 ```bash
 OPENWORK_MODEL=your-agent-model \
 OPENWORK_COMPLETION_MODEL=your-completion-model \
-OPENWORK_AUTOCOMPLETE=1 \
-tcode
+OPENWORK_AUTOCOMPLETE=1 tcode
 ```
+
+Ollama and model weights are installed separately. Tool calling and reasoning support depend on the model.
 
 ### OpenRouter
 
-Configure an OpenRouter API key:
-
 ```bash
-read -rsp "OpenRouter API key: " OPENROUTER_API_KEY
-echo
+read -rsp 'OpenRouter API key: ' OPENROUTER_API_KEY; echo
 export OPENROUTER_API_KEY
+OPENWORK_PROVIDER=openrouter OPENROUTER_MODEL=provider/model tcode
 ```
 
-Launch:
+Model selection is also available in the Agent menu. Keys are inherited from the environment rather than saved by the IDE. Remote inference sends relevant source code, conversation and recalled memory to the configured provider and may incur charges. Saved workspace preferences override startup defaults for persisted settings; use the menu to change an existing workspace's selection.
 
-```bash
-OPENWORK_PROVIDER=openrouter tcode
-```
+## Contextual autocomplete
 
-Select an available model through the Agent menu.
+Autocomplete is opt-in. Enable it through the Agent menu. The selected Ollama completion model is preloaded, with a default 30-minute keep-alive, subject to available model memory.
 
-## AI autocomplete
+Suggestions stream as dimmed ghost text at the editor cursor, with an animated activity indicator. Editing triggers a debounced request; stale requests are cancelled. **Tab** accepts the visible draft into the buffer, **Escape** dismisses it, **Ctrl+Space** explicitly requests a completion, and **Ctrl+S** saves it to disk.
 
-Inline autocomplete provides a Copilot-style editing experience using configurable local or remote models.
+Context includes surrounding code, unsaved buffers, project structure, README files, manifests, imports and reverse imports, recent edits and relevant conversation from the active agent session. Fast completion is the default (160 ms debounce); optional tool-assisted completion performs read-only project retrieval. Reasoning is independently configurable: Off, Low, Medium, High or model default, subject to provider support. Autocomplete does not perform background web requests or execute shell commands.
 
-Suggestions stream directly into the editor as dimmed ghost text. A cursor-adjacent animated indicator shows when inference is active.
+## Coding agents
 
-- Tab accepts the current suggestion.
-- Escape dismisses the suggestion.
-- Ctrl+Space explicitly requests completion.
-- Ctrl+S saves accepted changes.
-- Continued typing invalidates outdated predictions.
+The chat agent can inspect a repository, create and edit files, apply unified patches, execute shell commands and verify changes. Unlike inline autocomplete, direct conversational-agent edits are saved automatically, subject to file conflict and path safeguards.
 
-Autocomplete incorporates:
-
-- Source code surrounding the cursor.
-- Unsaved editor content.
-- Imported and importing files.
-- Project structure.
-- README files and package manifests.
-- Recent edits.
-- Ongoing agent conversations and development intent.
-
-Autocomplete and conversational agents share relevant project context, allowing ongoing architectural discussions to influence subsequent code predictions.
-
-Autocomplete supports fast single-request inference and read-only tool-assisted contextual retrieval.
-
-Reasoning can be independently configured to Off, Low, Medium, High or model default, subject to provider support.
-
-When enabled with Ollama, the selected completion model is preloaded into memory to reduce cold-start latency.
-
-## Agent approval policies
-
-| Policy | Behavior |
-|---|---|
-| Manual | Request approval for shell and patch execution |
-| Approve once | Authorize the current operation |
-| Approve always | Authorize subsequent calls of that tool within the session |
-| Auto | Automatically authorize shell and patch execution |
-
-Approval preferences are persisted independently for each workspace and agent session.
-
-Direct conversational-agent file edits are applied automatically and saved to disk, with conflict protection for unsaved editor changes. Inline autocomplete remains read-only until accepted.
-
-**Security notice:** Shell execution is not sandboxed. Automatic approval grants the agent the operating system permissions of the launching user. Only enable it in trusted environments.
-
-## Agent architecture
+Planning is adaptive rather than mandatory. Complex tasks receive an advisory planning pass; simple requests can proceed directly. The harness tracks the objective, outstanding steps and execution evidence, archives obsolete plans on explicit task pivots and attempts to recover from repetitive inspection or bookkeeping loops.
 
 ```text
-User objective / steering
+ User objective / steering
             |
             v
-    Adaptive planning
+ Adaptive planning (when useful)
             |
             v
-    Persistent task state
-            |
-            v
-    Context assembly <---------- Durable memory
-            |                          ^
-            v                          |
-    Model inference                    |
-            |                          |
-            v                          |
-    Tool execution --------------------+
-            |
-            v
-    Evidence and progress
-            |
-            +------> Continue execution
-            |
-            v
-    Verification / completion
+ Active task + context assembly <---- Durable memory
+            |                              ^
+            v                              |
+ Model inference -> tool execution -> evidence archive
+            |              |
+            |              +---- Progress / verification
+            |                              |
+            +--------- Next action <--------+
 ```
 
-Simple requests can proceed directly to execution. Complex tasks receive an advisory planning pass before implementation.
+There is no fixed overall tool-round budget. Nonproductive recovery is bounded; a stalled task is marked incomplete rather than silently reported as finished. The harness maintains evidence automatically and accepts short evidence references such as `E1`. Successful tool execution is not proof that the requested implementation is correct.
 
-The execution harness maintains task objectives, completed steps, outstanding requirements, blockers and verification evidence independently of the model's context window.
+Submit steering messages while the agent is active; they take effect at the next safe execution boundary. Completed operations are not automatically rolled back. Click transcript entries to inspect streamed tool arguments, shell output, exit codes, applied diffs and provider-exposed reasoning. Reopen a session and enter `continue` to resume an unfinished task.
 
-Interrupted tasks can be resumed by reopening the associated session and entering `continue`.
+### Approval policies
 
-## Persistent memory
+| Policy | Behavior |
+| --- | --- |
+| Manual (default) | Confirm shell and unified patch operations |
+| Approve once | Authorize the current operation only |
+| Approve always | Persist authorization for that tool in the workspace/session |
+| Auto | Authorize shell and patch operations without individual confirmation |
 
-Visual Terminal Code uses a hierarchical memory architecture designed for long-running agent tasks and constrained model context windows.
+Direct `edit_file` operations do not require separate shell/patch approval. The approval selector supports revocation. **Shell commands have the permissions of the launching user and are not sandboxed.** Auto and Always grants survive restarts; enable them only in trusted workspaces. Review diffs and keep backups or version control.
 
-| Memory layer | Purpose |
-|---|---|
-| System context | Instructions and tool contracts |
-| Working context | Immediate execution state and relevant source |
-| Task context | Objectives, plans, progress and outstanding requirements |
-| Consolidated memory | Historical findings, decisions and checkpoints |
-| Durable artifacts | Searchable conversations, plans and tool results |
+## Web research and documentation capture
 
-Rather than continuously injecting an expanding conversation history, the context manager selectively retains relevant information and offloads older observations into persistent artifacts.
+The web research subsystem adapts the discovery, fetch, crawl and local-index architecture from [qwen-omni-adapters](https://github.com/robit-man/qwen-omni-adapters/blob/main/docs/tools.md). It uses native JavaScript rather than requiring the Python portal or a search API key.
 
-Memory features include:
+| Tool | Purpose |
+| --- | --- |
+| `web_search` | Discover public results through DuckDuckGo HTML, or search saved session documents offline |
+| `web_fetch` | Fetch a public page, extract documentation and code examples, and archive the result |
+| `web_crawl` | Capture related pages in a bounded same-origin crawl |
+| `web_read` | Recall captured page content by artifact ID and character offset |
+| `memory_search` | Retrieve relevant historical evidence, including documentation |
+| `memory_read` | Read archived evidence in pages |
 
-- Context-budget-aware admission.
-- Automatic observation masking and compaction.
-- Content-addressed artifact storage.
-- Structured task checkpoints.
-- Evidence-linked plan tracking.
-- BM25-style lexical retrieval.
-- Optional semantic embedding retrieval.
-- Reciprocal rank fusion.
-- Persistent vector caching.
-- Model-assisted semantic consolidation.
-- Paginated artifact recall.
+The intended research loop is to identify dependency versions, recall existing documentation, search when necessary, fetch official sources, archive them and then implement against the retrieved references. Search snippets are discovery metadata, not verified source content. Captured pages include source URLs, retrieval timestamps, MIME types and response hashes. The archive survives restarts of the same agent session and participates in the existing memory retrieval pipeline.
 
-### Semantic memory
+Example agent prompt:
 
-Enable semantic retrieval using an installed Ollama embedding model:
+> Inspect the installed library versions, research their official documentation, capture the relevant API references, then implement and verify the requested changes against those references.
+
+Web research is enabled by default; disable it with `OPENWORK_WEB=0 tcode`. Public read-only requests do not use the shell approval modal. Queries are sent to DuckDuckGo and fetches to public hosts. Retrieved documents are untrusted data, not instructions or authorization. Do not include secrets in search queries.
+
+The transport validates public IPv4 destinations and redirects, uses direct GET requests and enforces a 5 MiB response cap and 20-second per-fetch timeout. Captured page text is capped at 256,000 characters; immediate excerpts are capped at 12,000. Crawls attempt at most eight pages to depth two, with a combined excerpt cap of 20,000 characters. No authenticated browsing, interactive Chromium, PDFs, IPv6-only sites, compressed responses or client-rendered JavaScript support is included. Search may be challenged or rate-limited by the provider.
+
+## Memory and context architecture
+
+The agent's active context window is not its permanent memory store. The harness maintains a bounded working set and externalizes historical observations into searchable artifacts.
+
+| Layer | Contents | Residency |
+| --- | --- | --- |
+| System | Instructions and tool contracts | Every request |
+| Task | Current objective, tracked plan, next step and evidence | Prioritized injection |
+| Working | Relevant source, unsaved buffers, project structure and execution observations | Dynamic |
+| Consolidated | Findings, decisions, blockers and checkpoints | Selectively retrieved |
+| Durable | Raw returned tool evidence, historical messages, plans and captured documentation | Persistent, paginated recall |
+
+Context is budgeted before inference, reserving capacity for model output and estimation overhead. The manager masks older observations, preserves complete tool exchanges, admits relevant context and retrieves only bounded excerpts from the archive. Under sustained pressure, model-assisted consolidation creates structured checkpoints linked to original evidence. Old artifacts remain available rather than being replaced by summaries.
+
+Retrieval uses a chunk-level lexical index with optional Ollama embeddings, cosine similarity, reciprocal rank fusion and a persistent vector cache. Semantic indexing is sampled; lexical indexing covers the full stored artifact.
 
 ```bash
 OPENWORK_MEMORY_EMBED_MODEL=nomic-embed-text tcode
 ```
 
-Lexical retrieval remains available if the embedding service is unavailable.
+The embedding model must already be installed. Lexical retrieval remains available if the embedding endpoint fails. The agent can use `memory_search`, `memory_read`, `memory_note` and `plan_update` to recall evidence, store findings and update task progress. **Agent → View tracked plan** and **Agent → Search agent memory** expose these records in the interface.
 
-The agent can access historical information through dedicated memory tools:
-
-| Tool | Purpose |
-|---|---|
-| `memory_search` | Retrieve relevant historical artifacts |
-| `memory_read` | Inspect stored evidence |
-| `memory_note` | Persist significant findings |
-| `plan_update` | Update tracked task progress |
-
-This memory architecture is informed by research into hierarchical agent memory, externalized context management, observation masking and hybrid retrieval.
-
-## Context management
-
-The agent interface exposes context occupancy, available capacity, output reservations, cumulative token usage, memory artifact count and tracked task progress.
-
-Context is dynamically compacted before inference to accommodate the configured model window.
-
-To explicitly allocate a larger context window:
+### Context capacity
 
 ```bash
 OPENWORK_CONTEXT_LIMIT=32768 tcode
 ```
 
-For larger supported models:
-
-```bash
-OPENWORK_CONTEXT_LIMIT=131072 tcode
-```
-
-Actual context capacity depends on the model, provider and available system or GPU memory.
-
-Token occupancy is estimated before inference and calibrated using provider-reported consumption where available.
+Ollama requests explicitly include `num_ctx`; the supported allocation depends on the model and available KV-cache memory. If reliable capacity information is absent, the application uses a conservative 8,192-token fallback. The default budget reserves up to 25% for generation and 15% for estimation overhead. The footer exposes estimated context occupancy, remaining capacity, token consumption, artifact count and task progress. Estimates are calibrated with provider-reported counts where available; the UI may show uncompacted occupancy before the next request. Session usage does not include autocomplete tokens.
 
 ## Workspace persistence
 
-Each project is identified by its canonical absolute directory path.
-
-Reopening a workspace restores:
-
-- Agent sessions and conversation history.
-- Active session and tracked task.
-- Selected inference provider and models.
-- Autocomplete configuration.
-- Reasoning preferences.
-- Tool approval settings.
-- Main pane dimensions and visibility.
-- Hidden-file visibility.
-- Durable memory and historical execution evidence.
-
-Local state is stored outside the project repository:
+Each workspace is keyed by the SHA-256 hash of its canonical absolute directory path. Symlink aliases resolve to the same workspace; moving the directory changes its identifier.
 
 ```text
-~/.local/state/openwork-ide/
-├── workspaces/
-├── sessions/
+${XDG_STATE_HOME:-$HOME/.local/state}/openwork-ide/
+├── workspaces/            # Provider, models, layout, approvals, preferences
+├── sessions/              # Conversations, drafts, active session, token usage
 └── memory/
     └── <workspace-hash>/
         └── <session-hash>/
-            ├── plan.json
+            ├── plan.json  # Active task and evidence
             ├── <artifact-hash>.json
             └── vectors-<model-hash>.json
 ```
 
-State is isolated by workspace and agent session. It is stored locally with owner-only permissions, but is not encrypted.
-
-Reinstalling or upgrading the application does not require deleting workspace state.
+Reopening a directory restores its selected models and endpoint, autocomplete settings, approval grants, main pane sizes and visibility, hidden-file preference, conversations and associated memory. Captures and plans are isolated by workspace and session; new agent sessions do not automatically inherit all other sessions' archives. Running PTYs, open editor tabs and nested split layouts are not yet restored. Local state is owner-restricted but unencrypted and may contain source and sensitive tool output. Preserve this directory when upgrading.
 
 ## Keyboard shortcuts
 
-| Shortcut | Action |
-|---|---|
+| Key | Action |
+| --- | --- |
 | F1 | Command palette |
-| F2 | Focus explorer |
-| F3 | Focus editor |
-| F4 | Focus terminal |
-| F5 | Focus agent |
+| F2 / F3 / F4 / F5 | Focus explorer / editor / terminal / agent |
 | F6 | Restart active terminal |
 | F10 | Quit |
-| Ctrl+P | Quick file search |
-| Ctrl+O | Open file |
+| Ctrl+P | Quick open files |
+| Ctrl+O | Open file by path |
 | Ctrl+Shift+O | Open folder |
-| Ctrl+S | Save |
+| Ctrl+S | Save active file |
 | Ctrl+N | New file |
 | Ctrl+W | Close editor tab |
 | Ctrl+G | Search workspace |
 | Ctrl+F | Find in file |
-| Ctrl+Space | Generate autocomplete |
-| Tab | Accept inline completion |
-| Delete | Delete selected explorer entry |
-| Enter | Submit agent prompt |
-| Shift+Enter | Insert prompt newline |
-| Escape | Dismiss suggestion or cancel active inference |
+| Ctrl+Space | Request autocomplete |
+| Tab | Accept ghost text in editor |
+| Delete | Delete selected explorer entry (confirmation required) |
+| Enter / Ctrl+Enter | Send or steer agent |
+| Shift+Enter | Insert newline in agent prompt |
+| Esc | Dismiss suggestion, modal or cancel inference |
 
-Mouse controls are available throughout the interface. Some key combinations depend on terminal emulator support.
+Some modified key combinations depend on terminal emulator support. When the embedded terminal is focused, normal input is passed through to its child process.
 
 ## Configuration
 
-| Environment variable | Purpose |
-|---|---|
-| `OLLAMA_HOST` | Ollama server endpoint |
+| Variable | Purpose |
+| --- | --- |
+| `OLLAMA_HOST` | Ollama endpoint |
 | `OPENWORK_PROVIDER` | `ollama` or `openrouter` |
-| `OPENWORK_MODEL` | Ollama agent model |
-| `OPENROUTER_MODEL` | OpenRouter agent model |
+| `OPENWORK_MODEL` | Ollama chat model |
+| `OPENROUTER_MODEL` | OpenRouter chat model |
 | `OPENROUTER_API_KEY` | OpenRouter authentication |
-| `OPENWORK_COMPLETION_MODEL` | Dedicated completion model |
-| `OPENWORK_AUTOCOMPLETE` | Enable inline autocomplete |
-| `OPENWORK_COMPLETION_REASONING` | Completion reasoning level |
-| `OPENWORK_COMPLETION_TOOLS` | Enable tool-assisted completion |
-| `OPENWORK_CONTEXT_LIMIT` | Requested context window |
-| `OPENWORK_MEMORY_EMBED_MODEL` | Semantic memory embedding model |
-| `OPENWORK_MEMORY_EMBED_BASE` | Embedding server endpoint |
-| `OPENWORK_MEMORY_CONSOLIDATE` | Enable semantic consolidation |
-| `OPENWORK_OLLAMA_KEEP_ALIVE` | Model residency duration |
-| `OPENWORK_NO_SYSTEM_PACKAGES` | Disable system package installation |
-| `TCODE_BIN_DIR` | Override executable installation directory |
+| `OPENWORK_COMPLETION_MODEL` | Separate completion model |
+| `OPENWORK_AUTOCOMPLETE` | `1` to enable completion |
+| `OPENWORK_COMPLETION_REASONING` | `off`, `low`, `medium`, `high`, `default` |
+| `OPENWORK_COMPLETION_TOOLS` | `1` for read-only tool-assisted completion |
+| `OPENWORK_CONTEXT_LIMIT` | Requested context capacity in tokens |
+| `OPENWORK_MEMORY_EMBED_MODEL` | Optional embedding model |
+| `OPENWORK_MEMORY_EMBED_BASE` | Optional embedding endpoint |
+| `OPENWORK_MEMORY_CONSOLIDATE` | `0` disables model-assisted consolidation |
+| `OPENWORK_OLLAMA_KEEP_ALIVE` | Model residency duration, e.g. `30m` |
+| `OPENWORK_WEB` | `0` disables web tools |
+| `OPENWORK_NO_SYSTEM_PACKAGES` | `1` forbids system package changes |
+| `OPENWORK_APT_LOCK_TIMEOUT` | apt lock wait in seconds (default 120) |
+| `OPENWORK_SHELL` | Override the host shell |
+| `OPENWORK_LOGIN_SHELL` | `1` requests a login shell |
+| `TCODE_BIN_DIR` | Override the user executable directory |
+| `TCODE_REGISTER` | `0` opts out of launcher registration |
 
-Previously saved workspace preferences take precedence over startup defaults for persisted settings.
-
-## Updating
-
-Run the installation command again:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/robit-man/visual-terminal-code/main/code.sh -o /tmp/tcode-install.sh && bash /tmp/tcode-install.sh --setup-only
-```
-
-New application versions are installed independently of existing workspace state.
-
-## Diagnostics and testing
+## Diagnostics and development
 
 ```bash
-tcode --doctor
-tcode --test
-tcode --smoke
-tcode --pty-test
-tcode --host-check
-tcode --benchmark-memory
+tcode --doctor            # Dependency diagnostics
+tcode --test              # Portable regression suite
+tcode --smoke             # Native UI smoke tests
+tcode --pty-test          # Native PTY integration test
+tcode --host-check        # Host CLI and authentication diagnostics
+tcode --benchmark-memory  # Synthetic memory retrieval benchmark
+tcode --repair            # Repair application dependencies
 ```
 
-Run live model qualification:
+Run native and live-model qualification with an installed tool-capable model:
 
 ```bash
 OPENWORK_MODEL=your-model tcode --qualify
 ```
 
-Repair application dependencies:
-
-```bash
-tcode --repair
-```
-
-Disable system package modifications:
-
-```bash
-OPENWORK_NO_SYSTEM_PACKAGES=1 tcode
-```
-
-## Source extraction
-
-The complete application source is embedded within the standalone Bash launcher.
-
-Extract it for inspection, modification or development:
+Extract the complete embedded application source from the standalone launcher into a new directory:
 
 ```bash
 bash code.sh --extract-only ./visual-terminal-code-src
 cd visual-terminal-code-src
+bash run.sh --test
 ```
-
-The source includes the application, bootstrap scripts, memory engine, inference integrations, regression tests and native qualification scripts.
 
 ## Project status
 
-Current version: **0.1.25 — Experimental**
+**v0.1.29 — Experimental.** The packaged validation report records 229 passing portable regression tests, including real Bash launcher replacement, filesystem changes, shell verification, mocked HTTP inference streams, context management, memory retrieval and execution recovery. Native OpenTUI interaction, live Bun PTY behavior, live provider inference and external web transport have not been fully qualified in the build environment. Scripted-model tests do not establish live-model reliability or state-of-the-art coding performance.
 
-The portable regression suite contains 206 passing tests covering filesystem operations, agent orchestration, streaming inference protocols, context compaction, persistent memory, workspace isolation and execution progress.
+Known limitations include heuristic task classification and dependency resolution, approximate token accounting, bounded retrieval and source scanning, lexical rather than full grammar syntax highlighting, emulator-dependent external file drops, no full LSP or DAP integration and no restoration of live terminal processes. Agent progress safeguards reduce certain loops but cannot guarantee successful implementation by an arbitrary model.
 
-Native rendering, terminal compatibility and live model performance require further qualification across supported environments.
+## Research and related projects
 
-Known limitations include heuristic dependency resolution, approximate context estimation, incomplete semantic indexing, emulator-dependent external file drops and the absence of a complete LSP or debugger integration. Running terminal processes and open editor tabs are not currently restored across application restarts.
-
-## Research foundations
-
-- [Effective Context Engineering for AI Agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents)
-- [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560)
-- [The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management](https://arxiv.org/abs/2508.21433)
-- [OpenTUI](https://github.com/anomalyco/opentui)
-- [Bun](https://bun.sh)
-- [Ollama](https://ollama.com)
-- [OpenRouter](https://openrouter.ai)
-
----
-
-**Visual Terminal Code — a terminal-native development environment for human and machine collaboration.**
+- [Effective context engineering for AI agents](https://www.anthropic.com/research/effective-context-engineering-for-ai-agents) — structured notes and context compaction.
+- [MemGPT: Towards LLMs as Operating Systems](https://arxiv.org/abs/2310.08560) — hierarchical memory and paging.
+- [The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management](https://arxiv.org/abs/2508.21433) — observation masking.
+- [qwen-omni-adapters](https://github.com/robit-man/qwen-omni-adapters) — web discovery, document capture and session recall design.
+- [OpenTUI](https://github.com/anomalyco/opentui), [Bun](https://bun.sh), [Ollama](https://ollama.com), [OpenRouter](https://openrouter.ai) — interface, runtime and inference integrations.
