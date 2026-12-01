@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Terminal IDE 0.1.38 — self-extracting Linux launcher (source embedded below).
+# Terminal IDE 0.1.39 — self-extracting Linux launcher (source embedded below).
 set -Eeuo pipefail
 original_umask=$(umask)
 umask 077
-VERSION=0.1.38
+VERSION=0.1.39
 log(){ printf '[setup] %s\n' "$*" >&2; }
 die(){ log "ERROR: $*"; exit 1; }
 extract_payload(){
@@ -357,17 +357,17 @@ Regression fixture reproduces the repeated inspection and two rejected plan upda
 Run the newest standalone script with `--setup-only` (or launch directly) to provision the release and replace the previous managed `tcode` command. `--install-command` now also provisions dependencies before activating the release. Registration discovers the currently active managed executable, updates managed duplicates in user-owned absolute PATH directories and conventional `~/.local/bin` / `~/bin` locations, and atomically replaces each launcher. It refuses unrelated executables and symlinks rather than overwriting them, and reports registration failures instead of claiming setup success. No sudo is needed for registration; run setup as your normal user. Ordinary `tcode` launches do not register again. `tcode --version` displays the active release without requiring Bun. Use `hash -r` if your shell cached an old executable location. Aliases/functions and inaccessible or unlisted custom locations are not rewritten. No changes to workspace state, memory or inference behavior. Previous version directories remain on disk; a failed dependency setup does not change the active launcher. `TCODE_REGISTER=0` still explicitly opts out of registration.
 TCODE_34f4d3fb2a9332cd4cf7cf36
   cat > "$dest/TEST-RESULTS.txt" <<'TCODE_21165c31b02871f8262b4b1d'
-Terminal IDE 0.1.38 validation on Linux x86-64 (glibc)
+Terminal IDE 0.1.39 validation on Linux x86-64 (glibc)
 Bun 1.3.14: 235 tests passed across 32 files.
 All 11 native smoke checks passed, including the real Bun PTY and terminal background inheritance.
 Memory retrieval benchmark: all 48 identifiers matched within the first five results.
-The npm tarball installer, executable, help, version, and source extraction passed in an isolated prefix.
+The npm tarball installer, both CLI names, standalone launcher migration, help, version, and source extraction passed in isolated prefixes.
 Live model inference is a separate qualification.
 TCODE_21165c31b02871f8262b4b1d
   cat > "$dest/package.json" <<'TCODE_a5ca1f54d3d25127e7bbb5b9'
 {
   "name": "openwork-ide",
-  "version": "0.1.38",
+  "version": "0.1.39",
   "private": true,
   "type": "module",
   "description": "Standalone terminal-native developer workspace using OpenTUI",
@@ -444,7 +444,7 @@ TCODE_BUN_LOCK
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-VERSION=0.1.38
+VERSION=0.1.39
 MIN_BUN=1.3.14
 MODE=launch
 INVOKED_FROM_TCODE=${TCODE_INVOKED:-0}

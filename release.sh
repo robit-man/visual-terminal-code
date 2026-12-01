@@ -44,16 +44,18 @@ touch "$work_dir/user.npmrc" "$work_dir/global.npmrc"
 
 npm_clean() {
   npm --registry="$registry" --userconfig="$work_dir/user.npmrc" --globalconfig="$work_dir/global.npmrc" \
-    --cache="$work_dir/npm-cache" --ignore-scripts --no-audit --no-fund "$@"
+    --cache="$work_dir/npm-cache" --no-audit --no-fund "$@"
 }
 
 printf '[release] Checking shell syntax and assembling the npm package\n'
 for file in release.sh code.sh bin/tcode; do
   bash -n "$repo_dir/$file"
 done
-mkdir -p "$work_dir/package/bin" "$work_dir/workspace"
+node --check "$repo_dir/scripts/install-launchers.cjs"
+mkdir -p "$work_dir/package/bin" "$work_dir/package/scripts" "$work_dir/workspace"
 cp -- "$repo_dir/"{package.json,package-lock.json,README.md,code.sh} "$work_dir/package/"
 cp -- "$repo_dir/bin/tcode" "$work_dir/package/bin/"
+cp -- "$repo_dir/scripts/install-launchers.cjs" "$work_dir/package/scripts/"
 cd -- "$work_dir/package"
 
 metadata=$(node <<'NODE'
@@ -62,7 +64,7 @@ const pkg = require('./package.json');
 const lock = require('./package-lock.json');
 assert.match(pkg.name, /^[a-z0-9][a-z0-9._-]*$/);
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
-assert.equal(pkg.bin.tcode, 'bin/tcode');
+assert.deepEqual(pkg.bin, { vtcode: 'bin/tcode' });
 assert.equal(lock.name, pkg.name);
 assert.equal(lock.version, pkg.version);
 assert.equal(lock.packages[''].name, pkg.name);
@@ -71,23 +73,83 @@ console.log(`${pkg.name} ${pkg.version}`);
 NODE
 )
 read -r package_name version <<< "$metadata"
-npm_clean ci --offline
-npm_clean pack --json --pack-destination="$work_dir" > "$work_dir/pack.json"
+npm_clean ci --offline --ignore-scripts
+npm_clean pack --json --ignore-scripts --pack-destination="$work_dir" > "$work_dir/pack.json"
 tarball="$work_dir/$package_name-$version.tgz"
 node - "$work_dir/pack.json" "$package_name" "$version" <<'NODE'
 const assert = require('node:assert/strict');
 const [report, name, version] = process.argv.slice(2);
-const [pack] = require(report);
+const results = require(report);
+const packs = Array.isArray(results) ? results : Object.values(results);
+assert.equal(packs.length, 1);
+const [pack] = packs;
 assert.equal(pack.id, `${name}@${version}`);
 assert.equal(pack.filename, `${name}-${version}.tgz`);
 assert.deepEqual(pack.files.map(file => file.path).sort(), [
-  'README.md', 'bin/tcode', 'code.sh', 'package.json',
+  'README.md', 'bin/tcode', 'code.sh', 'package.json', 'scripts/install-launchers.cjs',
 ]);
 NODE
 
-printf '[release] Testing the installed tarball\n'
+printf '[release] Testing fresh npm installs and launcher migration\n'
 cd -- "$work_dir/workspace"
-npm_clean install --offline --global --prefix="$work_dir/prefix" "$tarball"
+fixture="$work_dir/npm-fixture"
+mkdir -p "$fixture/"{tools,home/.local/bin,home/bin,path-bin,custom-bin,legacy/bin,unrelated/bin}
+ln -s -- "$(command -v node)" "$fixture/tools/node"
+ln -s -- "$(command -v npm)" "$fixture/tools/npm"
+ln -s -- /bin/sh "$fixture/tools/sh"
+script_allowance=()
+if [[ $(npm_clean config get allow-scripts) != undefined ]]; then
+  script_allowance=("--allow-scripts=file:$tarball")
+fi
+npm_fixture() {
+  PATH="$fixture/tools:$fixture/path-bin" \
+  HOME="$fixture/home" TCODE_BIN_DIR="$fixture/custom-bin" npm_clean \
+    --offline --global --ignore-scripts=false "${script_allowance[@]}" "$@"
+}
+
+npm_fixture install --prefix="$work_dir/prefix" "$tarball"
+[[ $("$work_dir/prefix/bin/vtcode" --version) == "tcode $version" ]]
+[[ $("$work_dir/prefix/bin/tcode" --version) == "tcode $version" ]]
+
+legacy_launchers=("$fixture/legacy/bin/tcode" "$fixture/home/.local/bin/tcode" "$fixture/path-bin/tcode" "$fixture/custom-bin/tcode")
+for launcher in "${legacy_launchers[@]}"; do
+  cat > "$launcher" <<'LEGACY'
+#!/usr/bin/env bash
+# Managed by Terminal IDE (tcode)
+printf 'legacy %s\n' "$*"
+LEGACY
+  chmod +x "$launcher"
+done
+printf '%s\n' '#!/bin/sh' 'printf "unrelated\n"' > "$fixture/home/bin/tcode"
+chmod +x "$fixture/home/bin/tcode"
+npm_fixture install --prefix="$fixture/legacy" "$tarball"
+for launcher in "${legacy_launchers[@]}"; do
+  [[ $("$launcher" --version) == "tcode $version" ]] || fail "Could not migrate $launcher."
+done
+[[ $("$fixture/home/bin/tcode") == unrelated ]]
+npm_fixture uninstall --prefix="$fixture/legacy" "$package_name"
+for launcher in "${legacy_launchers[@]}"; do
+  [[ $("$launcher" 'fallback arg') == 'legacy fallback arg' ]] || fail "Could not restore $launcher."
+done
+
+ln -s -- "$fixture/home/bin/tcode" "$fixture/unrelated/bin/tcode"
+npm_fixture install --prefix="$fixture/unrelated" "$tarball"
+[[ $(readlink -- "$fixture/unrelated/bin/tcode") == "$fixture/home/bin/tcode" ]]
+[[ $("$fixture/unrelated/bin/tcode") == unrelated ]]
+[[ $("$fixture/unrelated/bin/vtcode" --version) == "tcode $version" ]]
+
+cp -a -- "$work_dir/package" "$fixture/previous"
+(
+  cd -- "$fixture/previous"
+  node -e 'const fs=require("node:fs"); const p=require("./package.json"); p.version="0.0.0"; p.bin={tcode:"bin/tcode"}; delete p.scripts; fs.writeFileSync("package.json", JSON.stringify(p));'
+  npm_clean pack --ignore-scripts --pack-destination="$fixture" --quiet
+)
+npm_fixture install --prefix="$fixture/upgrade" "$fixture/$package_name-0.0.0.tgz"
+npm_fixture install --prefix="$fixture/upgrade" "$tarball"
+[[ $("$fixture/upgrade/bin/vtcode" --version) == "tcode $version" ]]
+[[ $("$fixture/upgrade/bin/tcode" --version) == "tcode $version" ]]
+
+printf '[release] Testing the installed application\n'
 (
   export PATH="$work_dir/prefix/bin:$PATH"
   export XDG_DATA_HOME="$work_dir/data" XDG_STATE_HOME="$work_dir/state"

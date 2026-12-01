@@ -8,15 +8,28 @@
 
 ## Install / update
 
-Install or update with npm on Linux.
+Install or update on Linux with npm 11 or earlier.
 
 ```bash
 npm install -g visual-terminal-code
-tcode --version
-tcode
 ```
 
-The first launch provisions Bun and OpenTUI. Run `tcode --setup-only` to provision them before opening the IDE. From a repository checkout, `npm install -g .` installs the local version. If you previously installed the standalone launcher, use `command -v tcode` to check which installation your shell selects.
+On npm 12, allow this package’s install hook to create `tcode` and migrate standalone launchers.
+
+```bash
+npm install -g visual-terminal-code --allow-scripts=visual-terminal-code
+```
+
+`tcode` and `vtcode` launch the same app. A global npm install forwards launchers owned by the standalone installer to the npm version, including a launcher earlier on `PATH` or in npm’s own bin directory. Those launchers fall back to their standalone version after npm uninstall. An unrelated `tcode` stays in place and `vtcode` launches the npm version.
+
+If another package owns `vtcode` in the same npm prefix, npm reports a filename conflict.
+
+```bash
+tcode --version
+vtcode
+```
+
+The first launch provisions Bun and OpenTUI. Run `tcode --setup-only` to provision them before opening the IDE. From a repository checkout, `npm install -g .` installs the local version. For npm 12, add `--allow-scripts="file:$PWD"` to that command.
 
 ### Standalone Bash installation
 
@@ -285,7 +298,7 @@ Some modified key combinations depend on terminal emulator support. When the emb
 | `OPENWORK_SHELL` | Override the host shell |
 | `OPENWORK_LOGIN_SHELL` | `1` requests a login shell |
 | `TCODE_BIN_DIR` | Override the user executable directory |
-| `TCODE_REGISTER` | `0` opts out of launcher registration |
+| `TCODE_REGISTER` | `0` opts out of launcher registration by the standalone installer |
 
 ## Diagnostics and development
 
