@@ -69,7 +69,7 @@ tcode ~/projects/another    # Open a different workspace
 tcode --version            # Print the active release
 ```
 
-A new directory starts a fresh workspace. Previously opened directories recall their saved configuration and agent sessions. Use **File → Open folder** to switch workspaces inside the application.
+A new directory starts a fresh workspace. Previously opened directories recall their saved configuration and agent sessions. To switch workspaces, use **File → Open folder** or right-click an explorer folder and choose **Open as workspace directory**.
 
 ## Interface
 
@@ -95,7 +95,7 @@ A new directory starts a fresh workspace. Previously opened directories recall t
 ## Development environment
 
 - **Explorer:** directory navigation, automatic refresh, hidden-file toggle, drag-and-drop moves with live previews, file creation and permanent deletion with confirmation. Use **View → Show hidden files** to expose entries such as `.venv` and `.git`.
-- **Editor:** multiple file tabs, drag-to-split editor groups, lexical syntax highlighting, undo/redo, search and atomic saves with conflict detection.
+- **Editor:** multiple file tabs, drag-to-split editor groups, file-specific TextMate syntax highlighting, undo/redo, search and atomic saves with conflict detection.
 - **Terminal:** independent native PTY tabs and split panes; drag tabs between groups without restarting their processes. Existing host PATH, shell profiles and authentication configuration are inherited.
 - **Git:** status, diffs, stage, unstage and commit operations.
 - **Agent:** persistent session tabs, streaming inference, expandable reasoning and tool receipts, approval controls and active steering.
@@ -103,6 +103,8 @@ A new directory starts a fresh workspace. Previously opened directories recall t
 Existing installations of Codex, Claude Code, OpenCode, Python, Git, Docker and other system tools can be used from the embedded terminal, subject to their own installation and authentication requirements. The terminal is not a container or sandbox. Agent shell commands start in the canonical workspace directory; interactive terminal sessions can subsequently change directory normally.
 
 ## Inference providers
+
+Click the provider name in the Agent pane to switch providers. Click the model name or **(select model)** to open the current provider’s model catalog.
 
 ### Ollama
 
@@ -353,7 +355,7 @@ For a new release, update `package.json` and the embedded application and launch
 
 **Experimental.** The release checks exercise native OpenTUI interaction, a real Bun PTY, Bash launcher replacement, filesystem changes, shell verification, mocked inference streams, context management, memory retrieval and execution recovery. Live provider inference and external web transport require separate qualification.
 
-Known limitations include heuristic task classification and dependency resolution, approximate token accounting, bounded retrieval and source scanning, lexical rather than full grammar syntax highlighting, emulator-dependent external file drops, no full LSP or DAP integration and no restoration of live terminal processes. Agent progress safeguards reduce certain loops but cannot guarantee successful implementation by an arbitrary model.
+Known limitations include heuristic task classification and dependency resolution, approximate token accounting, bounded retrieval and source scanning, emulator-dependent external file drops, no full LSP or DAP integration and no restoration of live terminal processes. Agent progress safeguards reduce certain loops but cannot guarantee successful implementation by an arbitrary model.
 
 ## Research and related projects
 

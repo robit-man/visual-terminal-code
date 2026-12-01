@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Terminal IDE 0.1.41 — self-extracting Linux launcher (source embedded below).
+# Terminal IDE 0.1.42 — self-extracting Linux launcher (source embedded below).
 set -Eeuo pipefail
 original_umask=$(umask)
 umask 077
-VERSION=0.1.41
+VERSION=0.1.42
 log(){ printf '[setup] %s\n' "$*" >&2; }
 die(){ log "ERROR: $*"; exit 1; }
 extract_payload(){
@@ -174,7 +174,7 @@ Suggested manual sequence: F2 open README; edit and save; create a scratch file;
 `src/workspace-navigation.js`: folder browsing, file path resolution, guarded workspace transitions.
 `src/workspace.js`: text buffers, path handling, atomic writes, file tree, search, Git process wrapper.
 `src/agent.js`: Ollama stream and replacement parser.
-`src/syntax.js`: lightweight tokenizer.
+`src/syntax.js`: editor syntax highlighting and tool transcript tokenization.
 `scripts/smoke.js`: native rendering smoke test.
 `test/`: portable unit tests.
 
@@ -357,8 +357,8 @@ Regression fixture reproduces the repeated inspection and two rejected plan upda
 Run the newest standalone script with `--setup-only` (or launch directly) to provision the release and replace the previous managed `tcode` command. `--install-command` now also provisions dependencies before activating the release. Registration discovers the currently active managed executable, updates managed duplicates in user-owned absolute PATH directories and conventional `~/.local/bin` / `~/bin` locations, and atomically replaces each launcher. It refuses unrelated executables and symlinks rather than overwriting them, and reports registration failures instead of claiming setup success. No sudo is needed for registration; run setup as your normal user. Ordinary `tcode` launches do not register again. `tcode --version` displays the active release without requiring Bun. Use `hash -r` if your shell cached an old executable location. Aliases/functions and inaccessible or unlisted custom locations are not rewritten. No changes to workspace state, memory or inference behavior. Previous version directories remain on disk; a failed dependency setup does not change the active launcher. `TCODE_REGISTER=0` still explicitly opts out of registration.
 TCODE_34f4d3fb2a9332cd4cf7cf36
   cat > "$dest/TEST-RESULTS.txt" <<'TCODE_21165c31b02871f8262b4b1d'
-Terminal IDE 0.1.41 validation on Linux x86-64 (glibc)
-Bun 1.3.14: 235 tests passed across 32 files.
+Terminal IDE 0.1.42 validation on Linux x86-64 (glibc)
+Bun 1.3.14: 236 tests passed across 32 files.
 All 11 native smoke checks passed, including the real Bun PTY and terminal background inheritance.
 Memory retrieval benchmark: all 48 identifiers matched within the first five results.
 The npm tarball installer, both CLI names, standalone launcher migration, help, version, and source extraction passed in isolated prefixes.
@@ -369,7 +369,7 @@ TCODE_21165c31b02871f8262b4b1d
   cat > "$dest/package.json" <<'TCODE_a5ca1f54d3d25127e7bbb5b9'
 {
   "name": "openwork-ide",
-  "version": "0.1.41",
+  "version": "0.1.42",
   "private": true,
   "type": "module",
   "description": "Standalone terminal-native developer workspace using OpenTUI",
@@ -386,6 +386,7 @@ TCODE_21165c31b02871f8262b4b1d
   },
   "dependencies": {
     "@opentui/core": "0.9.9",
+    "shiki": "4.6.0",
     "web-tree-sitter": "0.25.10"
   }
 }
@@ -399,6 +400,7 @@ TCODE_a5ca1f54d3d25127e7bbb5b9
       "name": "openwork-ide",
       "dependencies": {
         "@opentui/core": "0.9.9",
+        "shiki": "4.6.0",
         "web-tree-sitter": "0.25.10",
       },
     },
@@ -422,9 +424,45 @@ TCODE_a5ca1f54d3d25127e7bbb5b9
 
     "@opentui/core-win32-x64": ["@opentui/core-win32-x64@0.9.9", "", { "os": "win32", "cpu": "x64" }, "sha512-WhLVmvPr5V+K0LN7ss0Ss0LxgYHyM0SKAaOtWP9oJSt4LnyFnRd3Hy6OQh67dANlCmr/sSkRN8OqQ0thmWuFyA=="],
 
+    "@shikijs/core": ["@shikijs/core@4.6.0", "", { "dependencies": { "@shikijs/primitive": "4.6.0", "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5", "hast-util-to-html": "^9.0.6" } }, "sha512-bfd4OKgvoyXYiYmMRuleA656P4V7M/Du9lcTl38Ngm6KszMj7bq4J1IGZwSYR4c95Tv5UQALtYNWUwaI9UT3xw=="],
+
+    "@shikijs/engine-javascript": ["@shikijs/engine-javascript@4.6.0", "", { "dependencies": { "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "oniguruma-to-es": "^4.3.6" } }, "sha512-K0oqxFoL+kEMdz89mHLFO15Tsbv3kFZ6WR1cXZKMvLSc+oqaM00A6pyga1qSeXB22dP0tTiSApRcGBaKWsEccg=="],
+
+    "@shikijs/engine-oniguruma": ["@shikijs/engine-oniguruma@4.6.0", "", { "dependencies": { "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0" } }, "sha512-aggd6Q7SuJOXNnsUbfG2XesxBJKBMAw/PDTUo9PyRjMaaJJ2dNrI+q0C+25ARXAK9yLHAlwxc9oRT2u68YKZ7w=="],
+
+    "@shikijs/langs": ["@shikijs/langs@4.6.0", "", { "dependencies": { "@shikijs/types": "4.6.0" } }, "sha512-1yMEX3oCVV54LUq/ovfpRkDQoYDkcvjSWFFa/YLUDMiSoRzMi2uxLJYbv41ahT8Lu9lFMaa7hecd3Q39trqUyg=="],
+
+    "@shikijs/primitive": ["@shikijs/primitive@4.6.0", "", { "dependencies": { "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5" } }, "sha512-c54+TQEo9ToqgfL/AU8FpjnV09+GA9Oa7M5ROkkXteZfp5XzpAJGXjjvZQFQioJOwm/w/6Z3lIzQstAkl8coag=="],
+
+    "@shikijs/themes": ["@shikijs/themes@4.6.0", "", { "dependencies": { "@shikijs/types": "4.6.0" } }, "sha512-qHAVAs80RiGD+IRuH9G+JPDOEc9A/kHsng4EzCUCwB9bLzW6Z0y9WETh2YyCcADJBmfrIaJ1Jp7KBNP6FHkgtQ=="],
+
+    "@shikijs/types": ["@shikijs/types@4.6.0", "", { "dependencies": { "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5" } }, "sha512-+ENG1adsKt/X7cRYw1Nl7BEpBmPOjmQ7bR/eGmHuMlT8gtOFf3KEi5l31DJYyAWhW6Y6bjP1plU7FmaxWGENFw=="],
+
+    "@shikijs/vscode-textmate": ["@shikijs/vscode-textmate@10.1.0", "", {}, "sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ=="],
+
+    "@types/hast": ["@types/hast@3.0.5", "", { "dependencies": { "@types/unist": "*" } }, "sha512-rp/ezSWaD1m44dPKICGhiskI13nVr7qTloFwDa/IYkhhf5nzwP+zIQcIJh3WIFSBOy/H1PzB40jPjMDksN4F+g=="],
+
+    "@types/mdast": ["@types/mdast@4.0.4", "", { "dependencies": { "@types/unist": "*" } }, "sha512-kGaNbPh1k7AFzgpud/gMdvIm5xuECykRR+JnWKQno9TAXVa6WIVCGTPvYGekIDL4uwCZQSYbUxNBSb1aUo79oA=="],
+
+    "@types/unist": ["@types/unist@3.0.3", "", {}, "sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q=="],
+
+    "@ungap/structured-clone": ["@ungap/structured-clone@1.4.0", "", {}, "sha512-1mEZtMKPM09vDmQt5y7YvmN2+DFTP7Tg0EWXdic8/C6VRnpb33e4ghisCIE3WZjsE2N8mf+QV1Zqh7ZFYLWInQ=="],
+
     "ansi-regex": ["ansi-regex@6.6.0", "", {}, "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g=="],
 
     "bun-ffi-structs": ["bun-ffi-structs@0.3.1", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-3gM7PpVWLyrwxWjcilSiGuhWanhZivvo6l0u573NziPH6f/gwk6McbaYgn7oJWov6pKGRTDbrg94W5DcJsKTtQ=="],
+
+    "ccount": ["ccount@2.0.1", "", {}, "sha512-eyrF0jiFpY+3drT6383f1qhkbGsLSifNAjA61IUjZjmLCWjItY6LB9ft9YhoDgwfmclB2zhu51Lc7+95b8NRAg=="],
+
+    "character-entities-html4": ["character-entities-html4@2.1.0", "", {}, "sha512-1v7fgQRj6hnSwFpq1Eu0ynr/CDEw0rXo2B61qXrLNdHZmPKgb7fqS1a2JwF0rISo9q77jDI8VMEHoApn8qDoZA=="],
+
+    "character-entities-legacy": ["character-entities-legacy@3.0.0", "", {}, "sha512-RpPp0asT/6ufRm//AJVwpViZbGM/MkjQFxJccQRHmISF/22NBtsHqAWmL+/pmkPWoIUJdWyeVleTl1wydHATVQ=="],
+
+    "comma-separated-tokens": ["comma-separated-tokens@2.0.3", "", {}, "sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg=="],
+
+    "dequal": ["dequal@2.0.3", "", {}, "sha512-0je+qPKHEMohvfRTCEo3CrPG6cAzAYgmzKyxRiYSSDkS6eGJdyVJm7WaYA5ECaAD9wLB2T4EEeymA5aFVcYXCA=="],
+
+    "devlop": ["devlop@1.1.0", "", { "dependencies": { "dequal": "^2.0.0" } }, "sha512-RWmIqhcFf1lRYBvNmr7qTNuyCt/7/ns2jbpp1+PalgE/rDQcBT0fioSMUpJ93irlUhC5hrg4cYqe6U+0ImW0rA=="],
 
     "diff": ["diff@9.0.0", "", {}, "sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw=="],
 
@@ -432,13 +470,67 @@ TCODE_a5ca1f54d3d25127e7bbb5b9
 
     "get-east-asian-width": ["get-east-asian-width@1.7.0", "", {}, "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="],
 
+    "hast-util-to-html": ["hast-util-to-html@9.0.7", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/unist": "^3.0.0", "ccount": "^2.0.0", "comma-separated-tokens": "^2.0.0", "hast-util-whitespace": "^3.0.0", "html-void-elements": "^3.0.0", "mdast-util-to-hast": "^13.0.0", "property-information": "^7.0.0", "space-separated-tokens": "^2.0.0", "stringify-entities": "^4.0.0", "zwitch": "^2.0.4" } }, "sha512-HYNDA3qdnzUPitY/LcQm1nWs8z0cWFNH1Nz09jdI/tXifAqF7h3+jrLl4S/b9Mi4VSjn0Dsn54ctuTV6zhBthA=="],
+
+    "hast-util-whitespace": ["hast-util-whitespace@3.0.0", "", { "dependencies": { "@types/hast": "^3.0.0" } }, "sha512-88JUN06ipLwsnv+dVn+OIYOvAuvBMy/Qoi6O7mQHxdPXpjy+Cd6xRkWwux7DKO+4sYILtLBRIKgsdpS2gQc7qw=="],
+
+    "html-void-elements": ["html-void-elements@3.0.0", "", {}, "sha512-bEqo66MRXsUGxWHV5IP0PUiAWwoEjba4VCzg0LjFJBpchPaTfyfCKTG6bc5F8ucKec3q5y6qOdGyYTSBEvhCrg=="],
+
+    "mdast-util-to-hast": ["mdast-util-to-hast@13.2.2", "", { "dependencies": { "@types/hast": "^3.0.0", "@types/mdast": "^4.0.0", "@ungap/structured-clone": "^1.0.0", "devlop": "^1.0.0", "micromark-util-sanitize-uri": "^2.0.0", "trim-lines": "^3.0.0", "unist-util-position": "^5.0.0", "unist-util-visit": "^5.0.0", "vfile": "^6.0.0" } }, "sha512-l2pnmOuqs+SGLVpTVXnRLQu5v1AzvDe181404fbXzzqObVxrAnnVxapAP27pUwzLBL/ABIkgUhGlPVU7QSvIFg=="],
+
+    "micromark-util-character": ["micromark-util-character@2.1.1", "", { "dependencies": { "micromark-util-symbol": "^2.0.0", "micromark-util-types": "^2.0.0" } }, "sha512-wv8tdUTJ3thSFFFJKtpYKOYiGP2+v96Hvk4Tu8KpCAsTMs6yi+nVmGh1syvSCsaxz45J6Jbw+9DD6g97+NV67Q=="],
+
+    "micromark-util-encode": ["micromark-util-encode@2.0.1", "", {}, "sha512-c3cVx2y4KqUnwopcO9b/SCdo2O67LwJJ/UyqGfbigahfegL9myoEFoDYZgkT7f36T0bLrM9hZTAaAyH+PCAXjw=="],
+
+    "micromark-util-sanitize-uri": ["micromark-util-sanitize-uri@2.0.1", "", { "dependencies": { "micromark-util-character": "^2.0.0", "micromark-util-encode": "^2.0.0", "micromark-util-symbol": "^2.0.0" } }, "sha512-9N9IomZ/YuGGZZmQec1MbgxtlgougxTodVwDzzEouPKo3qFWvymFHWcnDi2vzV1ff6kas9ucW+o3yzJK9YB1AQ=="],
+
+    "micromark-util-symbol": ["micromark-util-symbol@2.0.1", "", {}, "sha512-vs5t8Apaud9N28kgCrRUdEed4UJ+wWNvicHLPxCa9ENlYuAY31M0ETy5y1vA33YoNPDFTghEbnh6efaE8h4x0Q=="],
+
+    "micromark-util-types": ["micromark-util-types@2.0.3", "", {}, "sha512-oxB2Ik03hI0gv+VNn9tnh1t1YEe9MDPptViAEgfdf3YQHsn0pzGTgCdlSCJXcwhqm8phaEuM7zeEu3QQzVBrPg=="],
+
+    "oniguruma-parser": ["oniguruma-parser@0.12.2", "", {}, "sha512-6HVa5oIrgMC6aA6WF6XyyqbhRPJrKR02L20+2+zpDtO5QAzGHAUGw5TKQvwi5vctNnRHkJYmjAhRVQF2EKdTQw=="],
+
+    "oniguruma-to-es": ["oniguruma-to-es@4.3.6", "", { "dependencies": { "oniguruma-parser": "^0.12.2", "regex": "^6.1.0", "regex-recursion": "^6.0.2" } }, "sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA=="],
+
+    "property-information": ["property-information@7.2.0", "", {}, "sha512-IAtzIB6sUiWaJYrX9smp3V46pBGbBeLFRGdh25kg1334VcBlD8HzhPeNIWQH9zhGmo2itIe25EHt9dQP7G5hmg=="],
+
+    "regex": ["regex@6.1.0", "", { "dependencies": { "regex-utilities": "^2.3.0" } }, "sha512-6VwtthbV4o/7+OaAF9I5L5V3llLEsoPyq9P1JVXkedTP33c7MfCG0/5NOPcSJn0TzXcG9YUrR0gQSWioew3LDg=="],
+
+    "regex-recursion": ["regex-recursion@6.0.2", "", { "dependencies": { "regex-utilities": "^2.3.0" } }, "sha512-0YCaSCq2VRIebiaUviZNs0cBz1kg5kVS2UKUfNIx8YVs1cN3AV7NTctO5FOKBA+UT2BPJIWZauYHPqJODG50cg=="],
+
+    "regex-utilities": ["regex-utilities@2.3.0", "", {}, "sha512-8VhliFJAWRaUiVvREIiW2NXXTmHs4vMNnSzuJVhscgmGav3g9VDxLrQndI3dZZVVdp0ZO/5v0xmX516/7M9cng=="],
+
+    "shiki": ["shiki@4.6.0", "", { "dependencies": { "@shikijs/core": "4.6.0", "@shikijs/engine-javascript": "4.6.0", "@shikijs/engine-oniguruma": "4.6.0", "@shikijs/langs": "4.6.0", "@shikijs/themes": "4.6.0", "@shikijs/types": "4.6.0", "@shikijs/vscode-textmate": "^10.1.0", "@types/hast": "^3.0.5" } }, "sha512-imjLsVHgPuWhvpU3P+zOekvMYqnel7QmKsFC4Sn0fCuAvaaalBsxwKEsrU8Ko5BdFnZA6Go/8a0RzahS634UgA=="],
+
+    "space-separated-tokens": ["space-separated-tokens@2.0.2", "", {}, "sha512-PEGlAwrG8yXGXRjW32fGbg66JAlOAwbObuqVoJpv/mRgoWDQfgH1wDPvtzWyUSNAXBGSk8h755YDbbcEy3SH2Q=="],
+
     "string-width": ["string-width@7.2.0", "", { "dependencies": { "emoji-regex": "^10.3.0", "get-east-asian-width": "^1.0.0", "strip-ansi": "^7.1.0" } }, "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="],
+
+    "stringify-entities": ["stringify-entities@4.0.5", "", { "dependencies": { "character-entities-html4": "^2.0.0", "character-entities-legacy": "^3.0.0" } }, "sha512-jNuI2fNNw5ecxrWmgm90R3iH0Kc/94AQwoQWoSUYphWzvmUA2pjFG34H56Z7Z3FkvH3FpYwwewKAa97oQnPFhw=="],
 
     "strip-ansi": ["strip-ansi@7.2.0", "", { "dependencies": { "ansi-regex": "^6.2.2" } }, "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="],
 
+    "trim-lines": ["trim-lines@3.0.1", "", {}, "sha512-kRj8B+YHZCc9kQYdWfJB2/oUl9rA99qbowYYBtr4ui4mZyAQ2JpvVBd/6U2YloATfqBhBTSMhTpgBHtU0Mf3Rg=="],
+
     "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
 
+    "unist-util-is": ["unist-util-is@6.0.1", "", { "dependencies": { "@types/unist": "^3.0.0" } }, "sha512-LsiILbtBETkDz8I9p1dQ0uyRUWuaQzd/cuEeS1hoRSyW5E5XGmTzlwY1OrNzzakGowI9Dr/I8HVaw4hTtnxy8g=="],
+
+    "unist-util-position": ["unist-util-position@5.0.0", "", { "dependencies": { "@types/unist": "^3.0.0" } }, "sha512-fucsC7HjXvkB5R3kTCO7kUjRdrS0BJt3M/FPxmHMBOm8JQi2BsHAHFsy27E0EolP8rp0NzXsJ+jNPyDWvOJZPA=="],
+
+    "unist-util-stringify-position": ["unist-util-stringify-position@4.0.0", "", { "dependencies": { "@types/unist": "^3.0.0" } }, "sha512-0ASV06AAoKCDkS2+xw5RXJywruurpbC4JZSm7nr7MOt1ojAzvyyaO+UxZf18j8FCF6kmzCZKcAgN/yu2gm2XgQ=="],
+
+    "unist-util-visit": ["unist-util-visit@5.2.0", "", { "dependencies": { "@types/unist": "^3.0.0", "unist-util-is": "^6.0.0", "unist-util-visit-parents": "^6.1.0" } }, "sha512-fpsYs/VVoZxfGY9/j3FQpZmN8wdLJaV1Pt38AaJNZu9uKIHcFU3halCdBveEq1HGKO1OEfJY65w1zvoFV1b3qQ=="],
+
+    "unist-util-visit-parents": ["unist-util-visit-parents@6.1.0", "", { "dependencies": { "@types/unist": "^3.0.0", "unist-util-is": "^6.0.0" } }, "sha512-vKXxz6O38sKDj1mtx/k2cWvkkFBuYGx6uGrlzBkVeWCRF/F8sdI0j3Wbkz/5rVNRRuVc8UrgRdbCxNhmYXgP3w=="],
+
+    "vfile": ["vfile@6.0.3", "", { "dependencies": { "@types/unist": "^3.0.0", "vfile-message": "^4.0.0" } }, "sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q=="],
+
+    "vfile-message": ["vfile-message@4.0.4", "", { "dependencies": { "@types/unist": "^3.0.0", "unist-util-stringify-position": "^4.0.0" } }, "sha512-66ycRswIkNmHH9PHku7ADtv5RVwgIrOcuv3J8Svz6h4qgGRrKVa+9/neuKyJZUXyOpYwLTvS+whZ4R2urHHgQg=="],
+
     "web-tree-sitter": ["web-tree-sitter@0.25.10", "", { "peerDependencies": { "@types/emscripten": "^1.40.0" }, "optionalPeers": ["@types/emscripten"] }, "sha512-Y09sF44/13XvgVKgO2cNDw5rGk6s26MgoZPXLESvMXeefBf7i6/73eFurre0IsTW6E14Y0ArIzhUMmjoc7xyzA=="],
+
+    "zwitch": ["zwitch@2.0.4", "", {}, "sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A=="],
   }
 }
 TCODE_BUN_LOCK
@@ -446,7 +538,7 @@ TCODE_BUN_LOCK
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-VERSION=0.1.41
+VERSION=0.1.42
 MIN_BUN=1.3.14
 MODE=launch
 INVOKED_FROM_TCODE=${TCODE_INVOKED:-0}
@@ -650,16 +742,39 @@ TCODE_8fab5a0c17b640840fd1b975
 import {createTestRenderer} from '@opentui/core/testing';
 import {createApp} from '../src/app.js';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'ide-agent-'));let s,app;const sent=[],loads=[];
+const catalog=Bun.serve({hostname:'127.0.0.1',port:0,fetch(request){
+ assert.equal(new URL(request.url).pathname,'/api/tags');
+ return Response.json({models:[{name:'smoke'}]});
+}});
+process.env.OLLAMA_HOST=catalog.url.origin;
 try{
  s=await createTestRenderer({width:120,height:32,useMouse:true});
  app=await createApp({renderer:s.renderer,workspace:root,interactive:false,agentGenerator:async function*(o){sent.push(o.messages.at(-1).content);yield 'response';},modelLoader:async o=>{loads.push(o.model);}});
  const render=async()=>{await s.renderOnce();await new Promise(r=>setTimeout(r,10));await s.renderOnce();};
- app.setModel('smoke');app.setAutocomplete(true);await app.warmup.promise;assert.equal(app.warmup.state,'ready');assert.deepEqual(loads,['smoke']);await render();
+ app.setModel('');await render();
+ const clickLabel=async label=>{
+  const rows=s.captureCharFrame().split('\n'),y=rows.findIndex(line=>line.includes('ollama: '+label)||line.includes('ollama: (select model)'));
+  assert(y>=0,'agent selectors were not rendered');
+  const value=label==='ollama'?'ollama:':label,x=rows[y].lastIndexOf(value);
+  assert(x>=0,`agent label ${label} was not rendered`);
+  await s.mockMouse.click(x+1,y);await render();
+ };
+ await clickLabel('ollama');assert(s.captureCharFrame().includes('Select provider'));assert(s.captureCharFrame().includes('OpenRouter'));
+ app.closeModal();await render();
+ await clickLabel('(select model)');
+ assert(s.captureCharFrame().includes('Select ollama model'));
+ const catalogVisible=()=>app.modalList.content.chunks.some(({text})=>text.includes('smoke'));
+ for(let i=0;i<50&&!catalogVisible();i++)await render();
+ assert(catalogVisible(),'model catalog did not populate the selector');
+ s.mockInput.pressEnter();await render();assert.equal(app.workspacePreferences.model,'smoke');
+ await clickLabel('smoke');
+ assert(s.captureCharFrame().includes('Select ollama model'));app.closeModal();
+ app.setAutocomplete(true);await app.warmup.promise;assert.equal(app.warmup.state,'ready');assert.deepEqual(loads,['smoke']);await render();
  app.prompt.focus();app.prompt.setText('legacy');s.mockInput.pressEnter();await render();assert.deepEqual(sent,['legacy']);
  app.prompt.focus();app.prompt.setText('click');await render();await s.mockMouse.click(app.sendButton.screenX+2,app.sendButton.screenY);await render();assert.deepEqual(sent,['legacy','click']);
  app.prompt.focus();app.prompt.setText('ctrl');s.renderer.stdin.emit('data',Buffer.from('\x1b[13;5u'));await render();assert.deepEqual(sent,['legacy','click','ctrl']);
  assert.equal(app.prompt.plainText,'');console.log('Native agent keyboard, click and preload wiring smoke PASS');
-}finally{if(app)app.shutdown();if(s)await s.dispose();fs.rmSync(root,{recursive:true,force:true});}
+}finally{catalog.stop(true);if(app)app.shutdown();if(s)await s.dispose();fs.rmSync(root,{recursive:true,force:true});}
 TCODE_e749372b6fb55be096e1dd89
   cat > "$dest/scripts/completion-smoke.js" <<'TCODE_41c4a21a455cdf14d60a6eec'
 // Native UI smoke using deterministic inference, never a live API or API key.
@@ -768,7 +883,7 @@ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'memory-bench-'));try{const m=new
 TCODE_2ebee4eccdccaa01c61aa12b
   cat > "$dest/scripts/mouse-smoke.js" <<'TCODE_b611679dabaae56a1fde88c5'
 // Exercises real native hit testing, SGR mouse dispatch and application handlers.
-import {createTestRenderer} from '@opentui/core/testing';
+import {createTestRenderer,MouseButtons} from '@opentui/core/testing';
 import {RGBA} from '@opentui/core';
 import {createApp} from '../src/app.js';
 import assert from 'node:assert/strict';
@@ -778,7 +893,7 @@ import path from 'node:path';
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'openwork-mouse-'));
 let s,app;
 try{
-  fs.mkdirSync(path.join(root,'src'));fs.mkdirSync(path.join(root,'z-other'));fs.writeFileSync(path.join(root,'z-other','next.txt'),'next workspace');fs.writeFileSync(path.join(root,'src','main.js'),'hello editor\n');
+  fs.mkdirSync(path.join(root,'src'));fs.mkdirSync(path.join(root,'z-other'));fs.writeFileSync(path.join(root,'z-other','next.txt'),'next workspace');fs.writeFileSync(path.join(root,'src','main.js'),'hello editor\nconst name = "🚀"; const value = 42;\n');
   fs.writeFileSync(path.join(root,'README.md'),'hello readme\n');
   s=await createTestRenderer({width:140,height:40,useMouse:true,enableMouseMovement:true});
   app=await createApp({renderer:s.renderer,workspace:root,interactive:false});
@@ -786,6 +901,12 @@ try{
   const render=async()=>{for(let i=0;i<3;i++){await s.renderOnce();await Promise.resolve();}};
   const spans=()=>s.captureSpans().lines.flatMap(line=>line.spans);
   const assertHostBackground=()=>assert(spans().every(({bg})=>bg.a===0||bg.intent==='default'),'app painted a fixed background');
+  const waitForColor=async(text,color)=>{
+    const expected=RGBA.fromHex(color);
+    const visible=()=>spans().some(span=>span.text.includes(text)&&span.fg.equals(expected));
+    for(let i=0;i<50&&!visible();i++){await new Promise(r=>setTimeout(r,10));await render();}
+    assert(visible(),`expected ${text} in ${color}`);
+  };
   await render();
   assertHostBackground();
   assert(spans().some(({text,fg})=>text.includes('File')&&fg.intent==='default'),'menu text did not inherit host foreground');
@@ -801,6 +922,7 @@ try{
   assert(s.captureCharFrame().includes('main.js'),'expanded child not rendered');
   await clickRow(1);assert.equal(w.active,path.join('src','main.js'),'file did not open');
   assertHostBackground();
+  await waitForColor('42','#b5cea8');
   app.editor.setSelection(0,5);await render();
   assert(spans().some(({text,bg})=>text==='hello'&&bg.intent==='indexed'&&bg.slot===4),'selection did not use the terminal palette');
   app.editor.resetSelection();await render();
@@ -862,6 +984,23 @@ try{
   const second=app.terminalDock.active.active, session=app.terminalSessions.get(second),tabHit=th._hit.find(x=>x.tab===second);
   await s.mockMouse.drag(th.screenX+tabHit.start,th.screenY,session.term.screenX+session.term.width-2,session.term.screenY+Math.floor(session.term.height/2));await render();
   assert.equal(app.terminalDock.groups().length,2,'terminal tab did not split');assert.equal(app.terminalSessions.get(second),session,'terminal session replaced during move');
+  // The folder context menu opens the same confirmation and can switch the workspace.
+  const previousRoot=w.root;
+  await s.mockMouse.click(list.screenX+3,list.screenY,MouseButtons.RIGHT);await render();
+  assert(s.captureCharFrame().includes('Open as workspace directory'));
+  await clickModal(1);assert(s.captureCharFrame().includes('Switch to'));assert.equal(w.root,previousRoot);
+  await clickModal(0);assert.equal(w.root,path.join(previousRoot,'z-dir'));
+  assert(s.captureCharFrame().includes('zz.txt'));
+  const openFixture=async(name,source)=>{
+    fs.writeFileSync(path.join(w.root,name),source);app.refresh();app.openPicker();await render();
+    await s.mockInput.typeText(name);await render();s.mockInput.pressEnter();await render();
+    assert.equal(w.active,name);
+  };
+  await openFixture('sample.py','value = """first\nsecond"""\n');
+  await waitForColor('second','#ce9178');
+  app.editor.insertText('# new comment\n');await waitForColor('# new comment','#6a9955');
+  await openFixture('sample.txt','const is plain text');
+  assert(spans().some(({text,fg})=>text.includes('const is plain text')&&fg.intent==='default'));
   assert(!s.captureCharFrame().includes('Welcome'),'welcome text remains');
   console.log('Native application mouse and modal smoke PASS');
 }finally{if(app)app.shutdown();if(s)await s.dispose();fs.rmSync(root,{recursive:true,force:true});}
@@ -1532,7 +1671,7 @@ import os from 'node:os';
 import {readableFolder,folderChoices,prepareFolder,prepareFile,commitWorkspace} from './workspace-navigation.js';
 import {fileURLToPath} from 'node:url';
 import {hostEnvironment,terminalSpec,shellQuote} from './host-terminal.js';
-import {tokens} from './syntax.js';
+import {sourceTokens} from './syntax.js';
 import {modalDimensions,modalRows,modalMove} from './modal.js';
 import {Dock,dropEdge,connectedRule} from './dock.js';
 import {moveEntry,planMove,parseDrop,importEntries} from './file-dnd.js';
@@ -1547,8 +1686,8 @@ const terminalBackground=RGBA.defaultBackground();
 const C={text:RGBA.defaultForeground(),muted:'#929292',active:'#a0a0a0',highlight:'#ffffff'};
 const r=renderer??await createCliRenderer({exitOnCtrlC:false,backgroundColor:terminalBackground,useMouse:true,enableMouseMovement:true});
 const inputColors={textColor:C.text,cursorColor:C.text,selectionBg:RGBA.fromIndex(4),selectionFg:RGBA.fromIndex(15)};
-let closed=false,agentAbort,steering,agentPhase='idle',refreshTimer,sessionTimer,gitPending=0;
-function shutdown(){if(closed)return;persistSession();persistWorkspace();closed=true;capacityAbort?.abort();clearInterval(refreshTimer);clearInterval(sessionTimer);clearInterval(completionTimer);completion.reset();warmup.stop();r.removePostProcessFn?.(paintGhost);if(interactive){process.off('SIGTERM',shutdown);process.off('SIGINT',shutdown);}agentAbort?.abort();for(const session of terminalSessions.values())stopSession(session);r.destroy();}
+let closed=false,agentAbort,steering,agentPhase='idle',refreshTimer,sessionTimer,highlightTimer,gitPending=0;
+function shutdown(){if(closed)return;persistSession();persistWorkspace();closed=true;capacityAbort?.abort();clearInterval(refreshTimer);clearInterval(sessionTimer);clearInterval(completionTimer);clearTimeout(highlightTimer);completion.reset();warmup.stop();r.removePostProcessFn?.(paintGhost);if(interactive){process.off('SIGTERM',shutdown);process.off('SIGINT',shutdown);}agentAbort?.abort();for(const session of terminalSessions.values())stopSession(session);r.destroy();}
 if(interactive){process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);}
 let id=0;const box=(parent,opts={})=>{const v=new BoxRenderable(r,{id:'b'+(++id),flexDirection:'column',...opts});parent.add(v);return v;};
 const text=(parent,content,opts={})=>{const v=new TextRenderable(r,{id:'t'+(++id),content,fg:C.text,flexShrink:0,...opts});parent.add(v);return v;};
@@ -1569,8 +1708,42 @@ const bottom=box(center,{height:'36%',flexShrink:0,minHeight:0,overflow:'hidden'
 const editorDock=new Dock(),terminalDock=new Dock();
 const editorViews=new Map(),terminalHeaders=new Map(),terminalSessions=new Map(),dockRules=new Map();
 let ed,gutter,tabs,term,terminalSerial=0,objectDrag=null,resizeDrag=null;
-let syntax=null;try{syntax=SyntaxStyle.fromStyles({keyword:{fg:RGBA.fromHex('#c586c0')},string:{fg:RGBA.fromHex('#ce9178')},number:{fg:RGBA.fromHex('#b5cea8')},comment:{fg:RGBA.fromHex('#6a9955')}},r.nativeScene);}catch{}
-function highlight(){for(const [g,v] of editorViews){const d=ws.docs.get(g.active),key=(d?.rel||'')+'\0'+(d?.text||'');if(key===v.highlightKey)continue;v.highlightKey=key;if(!syntax)continue;try{v.ed.clearAllHighlights();if(!d||d.text.length>100000)continue;let offset=0;for(const line of d.text.split('\n')){for(const t of tokens(line,d.rel)){const styleId=syntax.getStyleId(t.kind);if(styleId!==null)v.ed.addHighlightByCharRange({start:v.ed.editBuffer.stringIndexToCellOffset(offset+t.start),end:v.ed.editBuffer.stringIndexToCellOffset(offset+t.end),styleId});}offset+=line.length+1;}}catch{try{v.ed.clearAllHighlights();}catch{}}}}
+const syntax=SyntaxStyle.create(r.nativeScene);
+function highlightEditor(group,view){
+ const doc=ws.docs.get(group.active), rel=doc?.rel, source=doc?.text??'';
+ const theme=r.themeMode==='light'?'light-plus':'dark-plus';
+ const key=theme+'\0'+(rel??'')+'\0'+source;
+ if(key===view.highlightKey)return;
+ view.highlightKey=key;
+ if(!rel||source.length>100000){view.ed.clearAllHighlights();return;}
+ const current=()=>!closed&&!view.ed.isDestroyed&&view.highlightKey===key&&group.active===rel&&view.ed.plainText===source;
+ void sourceTokens(rel,source,theme).then(result=>{
+  if(!current())return;
+  const editor=view.ed, buffer=editor.editBuffer;
+  editor.clearAllHighlights();
+  if(!result)return;
+  for(const [line,tokens] of result.tokens.entries()){
+   const lineStart=buffer.getLineStartOffset(line);
+   for(const token of tokens){
+    const fg=token.color===result.fg?undefined:token.color;
+    const font=Math.max(0,token.fontStyle??0);
+    if(!fg&&!font)continue;
+    const start=buffer.stringIndexToCellOffset(token.offset)-lineStart;
+    const end=buffer.stringIndexToCellOffset(token.offset+token.content.length)-lineStart;
+    if(start>=end)continue;
+    const style=(fg??'')+':'+font;
+    // TextMate font flags are italic, bold, underline, and strikethrough.
+    const styleId=syntax.getStyleId(style)??syntax.registerStyle(style,{fg,italic:!!(font&1),bold:!!(font&2),underline:!!(font&4),strikethrough:!!(font&8)});
+    editor.addHighlight(line,{start,end,styleId});
+   }
+  }
+ }).catch(error=>{if(current()){view.ed.clearAllHighlights();say('Syntax highlighting: '+error.message);}});
+}
+function highlight(){for(const [g,v] of editorViews)highlightEditor(g,v);}
+function scheduleHighlight(){
+ clearTimeout(highlightTimer);
+ highlightTimer=setTimeout(()=>{if(!closed){sync();highlight();}},80);
+}
 function drawGutter(){for(const [g,v] of editorViews){const first=Math.max(0,Math.floor(v.ed.scrollY||0)),h=Math.max(1,Math.floor(v.ed.height||12));v.gutter.content=g.active?Array.from({length:Math.max(0,Math.min(h,v.ed.lineCount-first))},(_,i)=>String(first+i+1).padStart(4)+' ').join('\n'):'';}}
 const rightSplit=divider(main,'x');
 const right=box(main,{width:'29%',flexShrink:0,minWidth:0,minHeight:0,overflow:'hidden'});
@@ -1578,7 +1751,13 @@ const agentTitle=text(right,'',{height:1,wrapMode:'none',truncate:true,selectabl
 const policyButton=text(right,' [ Manual approve ]',{height:1,fg:C.muted,wrapMode:'none',truncate:true,selectable:false});
 policyButton.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);guard(approvalMenu);}};
 agentTitle.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);const x=e.x-agentTitle.screenX;const hit=agentTitle._hit?.find(v=>x>=v.start&&x<v.end);if(hit)guard(hit.action);}};
-const agentInfo=text(right,'',{height:2,fg:C.muted});
+const selectors=box(right,{height:1,flexShrink:0,flexDirection:'row',overflow:'hidden'});
+const providerButton=text(selectors,'',{height:1,fg:C.muted,wrapMode:'none',selectable:false});
+const modelButton=text(selectors,'',{height:1,minWidth:0,flexShrink:1,fg:C.muted,wrapMode:'none',truncate:true,selectable:false});
+for(const [button,action] of [[providerButton,chooseProvider],[modelButton,chooseModel]]){
+ button.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);guard(action);}};
+}
+const agentInfo=text(right,'',{height:1,fg:C.muted,wrapMode:'none',truncate:true,selectable:false});
 const agentView=text(right,'',{flexShrink:1,flexGrow:1,minHeight:0,wrapMode:'none',truncate:true,selectable:false});
 const promptSplit=divider(right,'y');
 const prompt=new TextareaRenderable(r,{id:'prompt',width:'100%',height:4,flexShrink:0,wrapMode:'word',placeholder:'Ask about current file…',placeholderColor:C.muted,keyBindings:promptBindings,onSubmit:()=>submitPrompt(),...inputColors});right.add(prompt);
@@ -1687,8 +1866,34 @@ function updateCompletion(){configRevision++;completion.reset();warmCompletion()
 function setAutocomplete(value){if(value&&provider==='openrouter'&&!apiKey)throw Error('Set OPENROUTER_API_KEY and relaunch');autocomplete=value;updateCompletion();say('Autocomplete '+(value?'enabled':'disabled'));}
 function toggleAutocomplete(){if(!autocomplete&&provider==='openrouter'){ask('Enable remote autocomplete? Source context is sent and usage may cost money.',null,{change:q=>[{label:'Enable OpenRouter autocomplete',action:()=>setAutocomplete(true)},{label:'Cancel',action:()=>{}}].filter(i=>i.label.toLowerCase().includes(q.toLowerCase()))});}else setAutocomplete(!autocomplete);}
 function changeProvider(value){if(agentAbort)throw Error('Cancel active agent request first');if(value===provider)return;if(value==='openrouter'&&!apiKey)throw Error('Set OPENROUTER_API_KEY and relaunch');providerTags[provider]=model;provider=value;model=providerTags[provider];autocomplete=false;updateCompletion();say('Provider: '+provider+'; autocomplete disabled until re-enabled');}
+function chooseProvider(){
+ const choices=[['ollama','Ollama'],['openrouter','OpenRouter']].map(([value,label])=>({label:(value===provider?'[x] ':'[ ] ')+label,action:()=>changeProvider(value)}));
+ ask('Select provider',null,{choices});
+}
 function setModel(value){if(agentAbort)throw Error('Cancel active agent request first');model=value.trim();providerTags[provider]=model;updateCompletion();}
-async function pickProviderModel(forCompletion=false){const selectedProvider=provider,revision=configRevision;const tags=await providerModels({...providerOptions(),signal:AbortSignal.timeout(10000)});if(closed||command||provider!==selectedProvider||revision!==configRevision)return;ask(forCompletion?'Select autocomplete model':'Select '+provider+' model',null,{change:q=>tags.filter(t=>t.toLowerCase().includes(q.toLowerCase())).slice(0,250).map(t=>({label:t,action:()=>{if(forCompletion){completionTags[provider]=t;updateCompletion();say('Autocomplete model: '+t);}else setModel(t);}}))});}
+async function pickProviderModel(forCompletion=false){
+ const revision=configRevision, initial=forCompletion?completionTags[provider]:model;
+ let tags=[];
+ const apply=value=>{
+  if(!forCompletion){setModel(value);return;}
+  completionTags[provider]=value.trim();updateCompletion();say('Autocomplete model: '+completionTags[provider]);
+ };
+ ask(forCompletion?'Select autocomplete model':'Select '+provider+' model',null,{
+  detail:'Loading models…',
+  change:q=>[
+   ...tags.filter(tag=>tag.toLowerCase().includes(q.toLowerCase())).slice(0,250).map(tag=>({label:tag,action:()=>apply(tag)})),
+   {label:'Enter model ID…',action:()=>ask('Model ID',apply,{initial})},
+  ],
+ });
+ const dialog=command;
+ let detail='';
+ try{
+  tags=await providerModels({...providerOptions(),signal:AbortSignal.timeout(10000)});
+  if(!tags.length)detail='The provider reported no models.';
+ }catch(error){detail='Model catalog unavailable: '+error.message;}
+ if(closed||command!==dialog||configRevision!==revision)return;
+ dialog.detail=detail;updateModal(cmd.plainText);
+}
 
 const say=s=>{note=clean(s).replace(/\n/g,' ').slice(0,240);drawStatus();};
 function drawStatus(){const d=ws.doc,cur=ed?.logicalCursor??{row:0,col:0};status.content=` ${focus.toUpperCase()}  |  ${clean(ws.root)}  |  ${d?`${d.rel}  Ln ${cur.row+1}, Col ${cur.col+1} ${d.text!==d.saved?'●':''}`:'No file'}${autocomplete?'  |  AI '+completionState():''}${note?'  |  '+note:''}`;}
@@ -1784,7 +1989,15 @@ function moveModal(key){if(!command||command.items===null)return;command.selecte
 // Clicking outside cancels without forwarding that event to underlying panes.
 overlay.onMouse=e=>{if(!command)return;const inside=e.x>=cmdBox.screenX&&e.x<cmdBox.screenX+cmdBox.width&&e.y>=cmdBox.screenY&&e.y<cmdBox.screenY+cmdBox.height;if(e.type==='down'&&e.button===0){if(!inside){e.preventDefault();e.stopPropagation();endAsk();return;}if(command.items!==null){const index=rowAt(modalList,e.x,e.y,command.start,command.items.length);if(index>=0){e.preventDefault();e.stopPropagation();command.selected=index;acceptModal();return;}}}if(e.type==='scroll'&&command.items!==null){e.preventDefault();if(command.review){command.detailPage+=e.scroll?.direction==='up'?-1:1;drawModal();}else moveModal(e.scroll?.direction==='up'?'up':'down');}e.stopPropagation();};
 modalList.onSizeChange=()=>{queueMicrotask(()=>{if(command&&!closed)drawModal();});};
-function entryMenu(row){const rel=row.rel;ask(row.dir?'Folder actions':'File actions',null,{back:'explorer',detail:clean(rel).replace(/[\n\r\t]/g,' '),choices:[{label:row.dir?'Expand / collapse':'Open file',action:()=>{const i=entries.findIndex(e=>e.rel===rel);if(i<0)throw Error('Entry no longer exists');selected=i;selectEntry();}},{label:'Delete '+(row.dir?'folder':'file')+'…',action:()=>requestDelete(rel)},{label:'Cancel',action:()=>{}}]});}
+function entryMenu(row){
+ const rel=row.rel;
+ const choices=[{label:row.dir?'Expand / collapse':'Open file',action:()=>{
+  const i=entries.findIndex(e=>e.rel===rel);if(i<0)throw Error('Entry no longer exists');selected=i;selectEntry();
+ }}];
+ if(row.dir)choices.push({label:'Open as workspace directory',action:()=>requestWorkspace(prepareFolder(ws,ws.resolve(rel)))});
+ choices.push({label:'Delete '+(row.dir?'folder':'file')+'…',action:()=>requestDelete(rel)},{label:'Cancel',action:()=>{}});
+ ask(row.dir?'Folder actions':'File actions',null,{back:'explorer',detail:clean(rel).replace(/[\n\r\t]/g,' '),choices});
+}
 function requestDelete(rel=entries[selected]?.rel){
  if(mode!=='tree')throw Error('Select an explorer entry');if(agentAbort||gitPending)throw Error('Finish or cancel active agent/Git operations first');
  sync();const plan=planDelete(ws,rel);
@@ -1847,7 +2060,7 @@ function hostCheck(){launchAgent('host diagnostics','/bin/bash '+shellQuote(file
 function wrap(s,width){return clean(s).split('\n').flatMap(line=>{const a=[];for(let i=0;i<line.length;i+=width)a.push(line.slice(i,i+width));return a.length?a:[''];});}
 function refreshCapacity(){if(agentAbort)return;if(!model){capacity=null;return;}if(!interactive)return;const key=provider+'|'+base+'|'+model;if(key===capacityKey&&Date.now()-capacityAt<30000)return;if(key!==capacityKey)capacity=null;capacityKey=key;capacityAt=Date.now();capacityAbort?.abort();const ac=new AbortController();capacityAbort=ac;const timer=setTimeout(()=>ac.abort(),5000);modelCapacity({...providerOptions(),signal:ac.signal}).then(value=>{if(!closed&&!agentAbort&&capacityAbort===ac){capacity=effectiveCapacity(value,provider,host.OPENWORK_CONTEXT_LIMIT);drawContext();}}).catch(()=>{}).finally(()=>clearTimeout(timer));}
 function drawContext(){const estimate=contextReport?(agentAbort&&pendingEstimate?pendingEstimate:(contextReport.actualInput??contextReport.input)):estimateTokens({messages,draft:prompt.plainText,tools:[...readTools,...actionTools,...memoryTools]});const width=Math.max(1,Math.floor(right.width||40));const lines=usageLines(usage,capacity,estimate,width);if(contextReport){const free=Math.max(0,contextReport.limit-estimate-contextReport.reserve);lines[1]=('Free after reserve ~'+free.toLocaleString()+' · out '+contextReport.reserve).slice(0,width);lines[2]=('Used '+(usage.estimated?'~':'')+usage.total.toLocaleString()+' · mem '+contextReport.archived+(planStatus?' · '+planStatus:'')).slice(0,width);}else lines.push(planStatus?'Plan '+planStatus:'');const value=lines.join('\n');if(contextMeta._lastText!==value){contextMeta._lastText=value;contextMeta.content=value;}}
-function drawAgent(){persistWorkspace();const label=agentAbort?' [ Steer ]'+(steering?.size?' '+steering.size+' queued':''):' [ Send ]';if(sendButton._label!==label){sendButton._label=label;sendButton.content=label;}drawAgentTabs();refreshCapacity();drawContext();agentInfo.content=` ${provider}: ${model||'(select model)'}\n ${agentAbort?'● '+agentPhase:'ready'}${autocomplete?' | AC '+completionState()+' / '+(deepCompletion?'tools':'fast')+' / '+completionReason:''}`;const h=Math.max(1,Math.floor(agentView.height||12));const lines=agentRows();const end=Math.min(lines.length,Math.max(h,lines.length-agentOffset));agentView._rows=lines.slice(Math.max(0,end-h),end);const value=clean(agentView._rows.map(v=>v.text).join('\n'));const key=JSON.stringify(agentView._rows.map(v=>[v.text,v.lang]));if(agentView._last!==key){agentView._last=key;if(!agentView._plain&&agentView._rows.some(v=>v.lang)){try{agentView.content=new StyledText(transcriptChunks(agentView._rows,c=>RGBA.fromHex(c)));}catch{agentView._plain=true;agentView.content=value;}}else agentView.content=value;}}
+function drawAgent(){persistWorkspace();const label=agentAbort?' [ Steer ]'+(steering?.size?' '+steering.size+' queued':''):' [ Send ]';if(sendButton._label!==label){sendButton._label=label;sendButton.content=label;}drawAgentTabs();refreshCapacity();drawContext();providerButton.content=` ${provider}:`;modelButton.content=` ${clean(model).replace(/[\n\r\t]/g,' ')||'(select model)'}`;agentInfo.content=` ${agentAbort?'● '+agentPhase:'ready'}${autocomplete?' | AC '+completionState()+' / '+(deepCompletion?'tools':'fast')+' / '+completionReason:''}`;const h=Math.max(1,Math.floor(agentView.height||12));const lines=agentRows();const end=Math.min(lines.length,Math.max(h,lines.length-agentOffset));agentView._rows=lines.slice(Math.max(0,end-h),end);const value=clean(agentView._rows.map(v=>v.text).join('\n'));const key=JSON.stringify(agentView._rows.map(v=>[v.text,v.lang]));if(agentView._last!==key){agentView._last=key;if(!agentView._plain&&agentView._rows.some(v=>v.lang)){try{agentView.content=new StyledText(transcriptChunks(agentView._rows,c=>RGBA.fromHex(c)));}catch{agentView._plain=true;agentView.content=value;}}else agentView.content=value;}}
 function agentRows(){return transcriptRows(transcript,traces,Math.max(10,Math.floor(agentView.width||25)-1),wrap);}
 let agentPaintQueued=false;
 function scheduleAgentPaint(){if(agentPaintQueued||closed)return;agentPaintQueued=true;setTimeout(()=>{agentPaintQueued=false;if(!closed)drawAgent();},32);}
@@ -1933,8 +2146,8 @@ function drawHeader(h,g,kind){let line='',hits=[];const add=(label,item)=>{const
  for(const tab of visible){let label=asciiLabel(editor?path.basename(tab):terminalSessions.get(tab)?.label||'shell');if(label.length>24)label=label.slice(0,21)+'...';const dirty=editor&&ws.docs.get(tab)?.text!==ws.docs.get(tab)?.saved;add(`${tab===g.active?'[':' '}${label}${dirty?'*':''}${tab===g.active?']':' '} `,{tab});}
  h._hit=hits;if(h._lastText!==line){h._lastText=line;h.content=line;}
 }
-function createEditorView(g){const node=box(editorBox,{position:'absolute',top:0,left:0,width:1,height:1,overflow:'hidden'});const header=makeHeader(node,g,'editor');const body=box(node,{flexGrow:1,minHeight:0,flexDirection:'row',overflow:'hidden'});const gutter=text(body,'',{width:5,fg:C.muted,flexShrink:0,selectable:false});const editor=new TextareaRenderable(r,{id:'editor-'+g.id,flexGrow:1,minWidth:0,minHeight:0,wrapMode:'none',...inputColors,selectionOccupancy:'boundary',placeholder:''});body.add(editor);if(syntax)editor.syntaxStyle=syntax;const v={node,header,gutter,ed:editor,loaded:undefined,highlightKey:''};editorViews.set(g,v);editor.on('focused',()=>{if(!loading&&editorDock.active!==g){sync();activateEditor(g,false);}if(!command)focus='editor';queueMicrotask(()=>completion.observe());});editor.on('blurred',()=>{v.completionArmed=false;v.completionText=editor.plainText;queueMicrotask(()=>completion.observe());});return v;}
-function loadEditor(g,force=false){const v=editorViews.get(g);if(!v||(!force&&v.loaded===g.active))return;const d=ws.docs.get(g.active);const previous=loading;loading=true;try{v.ed.setText(d?.text||'');if(d)v.ed.setCursor(d.cursor.row,d.cursor.col);v.loaded=g.active;v.highlightKey='';v.completionText=v.ed.plainText;v.completionArmed=false;}finally{loading=previous;}}
+function createEditorView(g){const node=box(editorBox,{position:'absolute',top:0,left:0,width:1,height:1,overflow:'hidden'});const header=makeHeader(node,g,'editor');const body=box(node,{flexGrow:1,minHeight:0,flexDirection:'row',overflow:'hidden'});const gutter=text(body,'',{width:5,fg:C.muted,flexShrink:0,selectable:false});const editor=new TextareaRenderable(r,{id:'editor-'+g.id,flexGrow:1,minWidth:0,minHeight:0,wrapMode:'none',...inputColors,selectionOccupancy:'boundary',placeholder:''});body.add(editor);editor.syntaxStyle=syntax;editor.onContentChange=()=>{if(!loading)scheduleHighlight();};const v={node,header,gutter,ed:editor,loaded:undefined,highlightKey:''};editorViews.set(g,v);editor.on('focused',()=>{if(!loading&&editorDock.active!==g){sync();activateEditor(g,false);}if(!command)focus='editor';queueMicrotask(()=>completion.observe());});editor.on('blurred',()=>{v.completionArmed=false;v.completionText=editor.plainText;queueMicrotask(()=>completion.observe());});return v;}
+function loadEditor(g,force=false){const v=editorViews.get(g);if(!v||(!force&&v.loaded===g.active))return;const d=ws.docs.get(g.active);const previous=loading;loading=true;try{v.ed.setText(d?.text||'');v.ed.clearAllHighlights();if(d)v.ed.setCursor(d.cursor.row,d.cursor.col);v.loaded=g.active;v.highlightKey='';v.completionText=v.ed.plainText;v.completionArmed=false;}finally{loading=previous;}highlightEditor(g,v);}
 function activateEditor(g,reload=true){if(!g)return;editorDock.active=g;const v=editorViews.get(g);if(!v)return;ed=v.ed;gutter=v.gutter;tabs=v.header;ws.active=g.active;if(reload)loadEditor(g);drawTabs();drawStatus();}
 function activateTerminal(g,id,focusIt=true){if(!g||!id)return;terminalDock.select(g,id);term=terminalSessions.get(id)?.term;layoutDocks();if(focusIt)setFocus('terminal');}
 function createSession(){const id=++terminalSerial;const t=new EmbeddedTerminalRenderable(r,{id:'terminal-'+id,position:'absolute',top:0,left:0,width:1,height:1,cols:60,rows:10,maxScrollback:4*1024*1024,transparentBackground:true});bottom.add(t);const v={id,term:t,label:'shell '+id,proc:null};terminalSessions.set(id,v);t.onData=data=>{try{v.proc?.terminal?.write(data);}catch(e){say(e.message);}};t.onTerminalResize=(cols,rows)=>{try{v.proc?.terminal?.resize(cols,rows);}catch{}};t.on('focused',()=>{const g=terminalDock.owner(id);if(g&&!command){terminalDock.select(g,id);term=t;focus='terminal';}});return v;}
@@ -2564,8 +2777,31 @@ export function transcriptRows(transcript,traces,width,wrap){
 }
 TCODE_e348a459528eee541b085eae
   cat > "$dest/src/syntax.js" <<'TCODE_9c5ca4ff1bff1dda47f8ccb1'
-// Portable lexical fallback: color common constructs in any editable text file.
-// File type controls comment syntax; this is not a grammar-complete parser.
+import path from 'node:path';
+
+const namedLanguages=new Map(Object.entries({
+ 'dockerfile':'docker','containerfile':'docker','makefile':'make','gnumakefile':'make',
+ 'cmakelists.txt':'cmake','gemfile':'ruby','rakefile':'ruby','jenkinsfile':'groovy',
+ '.bashrc':'shellscript','.bash_profile':'shellscript','.profile':'shellscript','.zshrc':'shellscript',
+ '.gitignore':'gitignore','.gitattributes':'gitattributes','.editorconfig':'editorconfig',
+}));
+const extensionLanguages=new Map(Object.entries({
+ 'cjs':'javascript','mjs':'javascript','jsx':'jsx','cts':'typescript','mts':'typescript',
+ 'h':'c','cc':'cpp','cxx':'cpp','hpp':'cpp','hh':'cpp','hxx':'cpp','kts':'kotlin',
+ 'mk':'make','gradle':'groovy','hbs':'handlebars','conf':'ini',
+}));
+let shiki;
+export async function sourceTokens(file,source,theme){
+ const name=path.basename(file).toLowerCase();
+ const ext=path.extname(name).slice(1);
+ const language=name==='.env'||name.startsWith('.env.')?'dotenv':name.startsWith('dockerfile.')?'docker':namedLanguages.get(name)??extensionLanguages.get(ext)??ext;
+ if(!language)return null;
+ const {bundledLanguages,codeToTokens}=await (shiki??=import('shiki'));
+ if(!Object.hasOwn(bundledLanguages,language))return null;
+ return codeToTokens(source,{lang:language,theme});
+}
+
+// The agent transcript still uses synchronous lexical highlighting for short snippets.
 const keywords=new Set('as async await break case catch class const continue def default delete do else enum export extends false finally fn for from function if implements import in interface is lambda let match mod new nil None null of package pass private protected pub public raise return self static struct super switch this throw true try type typeof use var void while with yield True False int char float bool double unsigned include namespace template auto constexpr end then fi done elif local echo select begin rescue ensure module require puts unless until trait impl mut move where unsafe dyn macro_rules SELECT FROM WHERE JOIN INSERT INTO UPDATE DELETE CREATE TABLE VALUES GROUP BY ORDER LIMIT NULL TRUE FALSE AND OR NOT SELECT DISTINCT ALTER DROP WITH UNION async def print fun val object when data sealed suspend override open internal init guard defer protocol extension func import let var class struct enum match impl interface package'.split(' '));
 export function tokens(line,file=''){
   const hash= !/\.(c|h|cc|cpp|cxx|hpp|cs|java|js|jsx|ts|tsx|mjs|cjs|rs|go|zig|swift|kt|kts|css|scss|html|xml|vue|svelte|json|jsonc|sql|lua)$/i.test(file);
@@ -3167,7 +3403,7 @@ TCODE_a60291accf062f1dcf149df3
 import {test} from 'node:test';import assert from 'node:assert/strict';import {modalDimensions,modalRows,modalMove} from '../src/modal.js';import fs from 'node:fs';
 test('overlay bounds fit large and small terminals and text dialogs are compact',()=>{for(const [w,h] of [[140,40],[90,28],[20,10],[3,3]])for(const list of [true,false]){const d=modalDimensions(w,h,list);assert(d.width>0&&d.width<=w);assert(d.height>0&&d.height<=h);}assert.equal(modalDimensions(140,40,false).height,5);});
 test('modal navigation stays bounded and scrolls visible results',()=>{const items=Array.from({length:50},(_,i)=>i);let selected=modalMove(0,'pagedown',items.length,5);assert.equal(selected,5);let v=modalRows(items,5,selected,0);assert.equal(v.start,1);assert.equal(v.rows.at(-1),5);assert.equal(modalMove(49,'down',50,5),49);assert.equal(modalMove(0,'up',50,5),0);assert.deepEqual(modalRows([],5,20,10).rows,[]);});
-test('all explicitly specified application chrome colors are grayscale; syntax colors remain chromatic',()=>{const s=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');const syntax=s.match(/let syntax=null[^\n]+/)[0];assert.match(syntax,/#c586c0/);for(const hex of s.replace(syntax,'').matchAll(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b/gi)){assert.equal(hex[1],hex[2]);assert.equal(hex[2],hex[3]);}assert.doesNotMatch(s,/OPENWORK  \/|Welcome/);});
+test('all explicitly specified application chrome colors are grayscale',()=>{const s=fs.readFileSync(new URL('../src/app.js',import.meta.url),'utf8');for(const hex of s.matchAll(/#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})\b/gi)){assert.equal(hex[1],hex[2]);assert.equal(hex[2],hex[3]);}assert.doesNotMatch(s,/OPENWORK  \/|Welcome/);});
 TCODE_2fff10c5d4be8ed0b2ecdde0
   cat > "$dest/test/model-warmup.test.js" <<'TCODE_94ef4949eaf9e316f74a2e55'
 import {test} from 'node:test';import assert from 'node:assert/strict';import http from 'node:http';
@@ -3258,9 +3494,20 @@ test('save failure restores original buffer and leaves approval pending',t=>{con
 test('proposal cancellation and rejection resolve once without modifying file',async t=>{const w=fixture(t),p=stageProposal(w,'docs/test.py','new');const ac=new AbortController(),a=new ProposalReview(p,ac.signal);ac.abort();assert.equal((await a.promise).cancelled,true);assert.equal(a.finish({applied:true}),false);const b=new ProposalReview(p);b.finish({applied:false,rejected:true});assert.equal((await b.promise).rejected,true);assert.equal(w.read(p.rel),'old\n');});
 TCODE_78e5bd1ee03fe49912dbe6b1
   cat > "$dest/test/syntax.test.js" <<'TCODE_4209d5772113d26f93018647'
-import {test} from 'node:test';import assert from 'node:assert/strict';import {tokens} from '../src/syntax.js';
+import {test} from 'node:test';import assert from 'node:assert/strict';import {sourceTokens,tokens} from '../src/syntax.js';
 test('lexical colors separate strings, keywords, comments, numbers',()=>{const line='const x = "//" + 42; // test';const result=tokens(line);assert.deepEqual(result.map(x=>x.kind),['keyword','string','number','comment']);assert.equal(line.slice(result[1].start,result[1].end),'"//"');});
 test('language-aware comment tokens retain code colors for C, Python and SQL',()=>{assert.deepEqual(tokens('#include "x.h"','x.c').map(x=>x.kind),['keyword','string']);assert.deepEqual(tokens('x = 4 // 2 # floor division','x.py').map(x=>x.kind),['number','number','comment']);assert.deepEqual(tokens('SELECT 1 -- query','x.sql').map(x=>x.kind),['keyword','number','comment']);});
+test('editor highlighting uses file-specific grammars, including multiline constructs',async()=>{
+ const source='# comment\nvalue = """first\nsecond"""';
+ const python=await sourceTokens('sample.py',source,'dark-plus');
+ assert.equal(python.tokens[0][0].color,'#6A9955');
+ assert.equal(python.tokens[2][0].color,'#CE9178');
+ const typescript=await sourceTokens('sample.ts',source,'dark-plus');
+ assert(typescript.tokens[0].every(token=>token.color!=='#6A9955'));
+ const docker=await sourceTokens('Dockerfile.dev','FROM alpine','light-plus');
+ assert(docker.tokens[0].some(token=>token.content.startsWith('FROM')&&token.color!==docker.fg));
+ assert.equal(await sourceTokens('notes.txt',source,'dark-plus'),null);
+});
 TCODE_4209d5772113d26f93018647
   cat > "$dest/test/tcode-upgrade.test.js" <<'TCODE_69a10851fee81ee56426d193'
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {spawnSync} from 'node:child_process';
