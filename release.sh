@@ -174,12 +174,31 @@ printf '[release] Testing the installed application\n'
     node --check "$file"
   done
 
+  legacy_root="$XDG_DATA_HOME/openwork-ide/$version"
+  mkdir -p "$legacy_root"
+  printf '%s\n' "$version" > "$legacy_root/.openwork-source-version"
+  printf '%s\n' 'exit 90' > "$legacy_root/run.sh"
+  tcode --doctor
+
+  bundles=("$XDG_DATA_HOME/openwork-ide/bundles/$version-"*)
+  [[ ${#bundles[@]} == 1 ]] || fail 'Expected one bundle for this release.'
+  current="${bundles[0]}/current"
+  original_source=$(readlink -f -- "$current")
+  cmp "$source_dir/src/app.js" "$original_source/src/app.js"
+  tcode --doctor
+  [[ $(readlink -f -- "$current") == "$original_source" ]] || fail 'Verified application source was not reused.'
+  printf '%s\n' 'throw Error("stale renderer")' > "$original_source/src/app.js"
+
   tcode --setup-only
+  repaired_source=$(readlink -f -- "$current")
+  [[ "$original_source" != "$repaired_source" ]] || fail 'Modified application source was reused.'
+  cmp "$source_dir/src/app.js" "$repaired_source/src/app.js"
   [[ ! -e "$TCODE_BIN_DIR" ]] || fail 'The npm launcher tried to register a standalone command.'
   python3 "$repo_dir/scripts/check-terminal-background.py" "$(command -v vtcode)"
   tcode --test
   tcode --smoke
   tcode --benchmark-memory
+  [[ $(readlink -f -- "$current") == "$repaired_source" ]] || fail 'The installed application changed its source cache.'
 )
 
 printf '[release] Validation passed for %s@%s\n' "$package_name" "$version"

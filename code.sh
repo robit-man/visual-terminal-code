@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Terminal IDE 0.1.40 — self-extracting Linux launcher (source embedded below).
+# Terminal IDE 0.1.41 — self-extracting Linux launcher (source embedded below).
 set -Eeuo pipefail
 original_umask=$(umask)
 umask 077
-VERSION=0.1.40
+VERSION=0.1.41
 log(){ printf '[setup] %s\n' "$*" >&2; }
 die(){ log "ERROR: $*"; exit 1; }
 extract_payload(){
@@ -357,18 +357,19 @@ Regression fixture reproduces the repeated inspection and two rejected plan upda
 Run the newest standalone script with `--setup-only` (or launch directly) to provision the release and replace the previous managed `tcode` command. `--install-command` now also provisions dependencies before activating the release. Registration discovers the currently active managed executable, updates managed duplicates in user-owned absolute PATH directories and conventional `~/.local/bin` / `~/bin` locations, and atomically replaces each launcher. It refuses unrelated executables and symlinks rather than overwriting them, and reports registration failures instead of claiming setup success. No sudo is needed for registration; run setup as your normal user. Ordinary `tcode` launches do not register again. `tcode --version` displays the active release without requiring Bun. Use `hash -r` if your shell cached an old executable location. Aliases/functions and inaccessible or unlisted custom locations are not rewritten. No changes to workspace state, memory or inference behavior. Previous version directories remain on disk; a failed dependency setup does not change the active launcher. `TCODE_REGISTER=0` still explicitly opts out of registration.
 TCODE_34f4d3fb2a9332cd4cf7cf36
   cat > "$dest/TEST-RESULTS.txt" <<'TCODE_21165c31b02871f8262b4b1d'
-Terminal IDE 0.1.40 validation on Linux x86-64 (glibc)
+Terminal IDE 0.1.41 validation on Linux x86-64 (glibc)
 Bun 1.3.14: 235 tests passed across 32 files.
 All 11 native smoke checks passed, including the real Bun PTY and terminal background inheritance.
 Memory retrieval benchmark: all 48 identifiers matched within the first five results.
 The npm tarball installer, both CLI names, standalone launcher migration, help, version, and source extraction passed in isolated prefixes.
 The installed command was also launched in a PTY to verify terminal-default background output.
+Launcher validation includes automatic recovery from stale and modified source caches.
 Live model inference is a separate qualification.
 TCODE_21165c31b02871f8262b4b1d
   cat > "$dest/package.json" <<'TCODE_a5ca1f54d3d25127e7bbb5b9'
 {
   "name": "openwork-ide",
-  "version": "0.1.40",
+  "version": "0.1.41",
   "private": true,
   "type": "module",
   "description": "Standalone terminal-native developer workspace using OpenTUI",
@@ -445,7 +446,7 @@ TCODE_BUN_LOCK
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-VERSION=0.1.40
+VERSION=0.1.41
 MIN_BUN=1.3.14
 MODE=launch
 INVOKED_FROM_TCODE=${TCODE_INVOKED:-0}
@@ -3584,7 +3585,18 @@ test('an output-limited stream retries before applying any partial tool call',as
 });
 TCODE_agent_progress_regression
   chmod +x "$dest/run.sh" "$dest/scripts/register-tcode.sh"
+  (cd -- "$dest"; sha256sum run.sh package.json bun.lock src/* scripts/* test/* > .openwork-source-checksums)
   printf '%s\n' "$VERSION" > "$dest/.openwork-source-version"
+}
+cached_source(){
+  local cache="$1" selected candidate
+  selected=$(readlink -- "$cache/current") || return 1
+  [[ "$selected" =~ ^source\.[[:alnum:]]{8}$ ]] || return 1
+  candidate="$cache/$selected"
+  [[ -d "$candidate" && ! -L "$candidate" && -f "$candidate/.openwork-source-version" ]] || return 1
+  [[ $(< "$candidate/.openwork-source-version") == "$VERSION" ]] || return 1
+  (cd -- "$candidate" && sha256sum -c .openwork-source-checksums) >/dev/null 2>&1 || return 1
+  printf '%s\n' "$candidate"
 }
 if [[ "${1:-}" == --version ]]; then printf "tcode %s\n" "$VERSION"; exit 0; fi
 if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
@@ -3615,16 +3627,21 @@ if (( EUID == 0 )) && [[ -n "${SUDO_USER:-}" && "$SUDO_USER" != root ]]; then
 fi
 base="${XDG_DATA_HOME:-$HOME/.local/share}/openwork-ide"
 [[ "$base" == /* ]] || die 'XDG_DATA_HOME must be absolute'
-root="$base/$VERSION"
-if [[ ! -f "$root/.openwork-source-version" ]]; then
-  mkdir -p -- "$base"
-  stage=$(mktemp -d "$base/.source.XXXXXXXX")
-  trap 'rm -rf -- "$stage"' EXIT
+bundle_checksum=$(declare -f extract_payload | sha256sum)
+cache="$base/bundles/$VERSION-${bundle_checksum%% *}"
+if ! root=$(cached_source "$cache"); then
+  mkdir -p -- "$cache"
+  stage=$(mktemp -d "$cache/source.XXXXXXXX")
+  activation=''
+  trap 'rm -rf -- "$stage" "${activation:-}"' EXIT
   extract_payload "$stage"
-  if ! mv -T -- "$stage" "$root"; then
-    [[ -f "$root/.openwork-source-version" ]] || die "Cannot install source at $root; inspect the existing directory."
-  fi
-  rm -rf -- "$stage"; trap - EXIT
+  activation=$(mktemp -d "$cache/.activate.XXXXXXXX")
+  ln -s -- "${stage##*/}" "$activation/current"
+  # Publish the complete generation atomically. A running app keeps its own path.
+  mv -Tf -- "$activation/current" "$cache/current"
+  root="$stage"
+  trap - EXIT
+  rmdir -- "$activation"
 fi
 [[ -f "$root/run.sh" ]] || die "Installed source is incomplete: $root"
 umask "$original_umask"

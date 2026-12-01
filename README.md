@@ -29,7 +29,7 @@ tcode --version
 vtcode
 ```
 
-The first launch provisions Bun and OpenTUI. Run `tcode --setup-only` to provision them before opening the IDE. From a repository checkout, `npm install -g .` installs the local version. For npm 12, add `--allow-scripts="file:$PWD"` to that command.
+The first launch after installing or upgrading loads the source bundled with that release and provisions Bun and OpenTUI as needed. The launcher rebuilds stale or modified source caches automatically. Workspace settings and conversations stay in the user state directory. Run `tcode --setup-only` to provision dependencies before opening the IDE. From a repository checkout, `npm install -g .` installs the local version. For npm 12, add `--allow-scripts="file:$PWD"` to that command.
 
 ### Standalone Bash installation
 
