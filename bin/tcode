@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# npm links this executable into the install prefix's bin directory.
+launcher=$(readlink -f -- "${BASH_SOURCE[0]}")
+export TCODE_REGISTER=0
+exec bash "${launcher%/*}/../code.sh" "$@"

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Terminal IDE 0.1.36 — self-extracting Linux launcher (source embedded below).
+# Terminal IDE 0.1.38 — self-extracting Linux launcher (source embedded below).
 set -Eeuo pipefail
 original_umask=$(umask)
 umask 077
-VERSION=0.1.36
+VERSION=0.1.38
 log(){ printf '[setup] %s\n' "$*" >&2; }
 die(){ log "ERROR: $*"; exit 1; }
 extract_payload(){
@@ -40,7 +40,7 @@ The launcher checks native-architecture Debian libraries (avoiding false missing
 - Editor: drag an explorer file or an existing editor tab to the left/right/top/bottom quarter of an editor pane to split it; drop in the center to open or move it into that group. An already-open file has a single buffer and belongs to one group. Each group has its own header and controls: `+` open file, `|` split right, `-` split down, `x` close active tab, `S` save active file. Click a tab to activate it. Drag the thin separator to resize; nested rules form T junctions. Empty split groups collapse when their last tab is moved or closed. Up to eight split groups per area.
 - Terminal: the old TERMINAL label is removed. `+` starts a new independent shell tab, `|` starts a split to the right, `-` starts a split below, `x` closes the active terminal (confirmation for running shells). Drag an existing terminal tab onto the edge of another terminal body to split, or onto its header/center to combine tabs. Each tab keeps its existing PTY, process and scrollback when moved. Agent launch commands and host diagnostics create new tabs, not restart existing shells. F6 restarts only the active terminal. Workspace switching still closes all existing terminal sessions after confirmation.
 - Desktop file drop: there is no portable OS drag-and-drop event in a terminal application. If the host terminal forwards paths or file URIs as bracketed paste, focus the explorer (F2 or click) and drop onto it. A recognized payload opens a copy confirmation; type YES. Drops are copied, not moved, and existing names are never intentionally overwritten. Quoted absolute paths, escaped spaces and local file:// URI lists are accepted. If the terminal does not forward bracketed paste, use File → Import files or folders and paste paths into the modal. The destination is workspace root for the menu action, or the hovered folder for supported explorer drops. Multiple imports are per-item operations, not a transaction; already imported items are retained if a later item fails. Desktop terminal paste forwarding is emulator-dependent and unverified here. The IDE does not evaluate pasted paths as shell commands. Normal terminal paste is not intercepted.
-- The shell remains a native host PTY with original user environment. The UI remains grayscale; syntax and child ANSI colors are allowed.
+- The shell remains a native host PTY with original user environment. The UI and shell use the host terminal background while syntax and child ANSI colors remain visible.
 
 ## New in 0.1.9: live explorer drop preview
 
@@ -357,15 +357,17 @@ Regression fixture reproduces the repeated inspection and two rejected plan upda
 Run the newest standalone script with `--setup-only` (or launch directly) to provision the release and replace the previous managed `tcode` command. `--install-command` now also provisions dependencies before activating the release. Registration discovers the currently active managed executable, updates managed duplicates in user-owned absolute PATH directories and conventional `~/.local/bin` / `~/bin` locations, and atomically replaces each launcher. It refuses unrelated executables and symlinks rather than overwriting them, and reports registration failures instead of claiming setup success. No sudo is needed for registration; run setup as your normal user. Ordinary `tcode` launches do not register again. `tcode --version` displays the active release without requiring Bun. Use `hash -r` if your shell cached an old executable location. Aliases/functions and inaccessible or unlisted custom locations are not rewritten. No changes to workspace state, memory or inference behavior. Previous version directories remain on disk; a failed dependency setup does not change the active launcher. `TCODE_REGISTER=0` still explicitly opts out of registration.
 TCODE_34f4d3fb2a9332cd4cf7cf36
   cat > "$dest/TEST-RESULTS.txt" <<'TCODE_21165c31b02871f8262b4b1d'
-Terminal IDE 0.1.29 validation
-Node.js 22.16.0 portable test runner: 229 passed, 0 failed, 0 skipped.
-Four new upgrade tests: existing launcher and duplicate upgrade, unrelated executable/symlink protection, off-PATH managed location reuse, and dependency failure/success activation (simulated Bun install).
-Real Bash registration and executable dispatch tested in isolated temporary directories. No actual host tcode or user state modified. Native Bun/OpenTUI and live model inference not tested.
+Terminal IDE 0.1.38 validation on Linux x86-64 (glibc)
+Bun 1.3.14: 235 tests passed across 32 files.
+All 11 native smoke checks passed, including the real Bun PTY and terminal background inheritance.
+Memory retrieval benchmark: all 48 identifiers matched within the first five results.
+The npm tarball installer, executable, help, version, and source extraction passed in an isolated prefix.
+Live model inference is a separate qualification.
 TCODE_21165c31b02871f8262b4b1d
   cat > "$dest/package.json" <<'TCODE_a5ca1f54d3d25127e7bbb5b9'
 {
   "name": "openwork-ide",
-  "version": "0.1.36",
+  "version": "0.1.38",
   "private": true,
   "type": "module",
   "description": "Standalone terminal-native developer workspace using OpenTUI",
@@ -386,11 +388,63 @@ TCODE_21165c31b02871f8262b4b1d
   }
 }
 TCODE_a5ca1f54d3d25127e7bbb5b9
+  cat > "$dest/bun.lock" <<'TCODE_BUN_LOCK'
+{
+  "lockfileVersion": 1,
+  "configVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "openwork-ide",
+      "dependencies": {
+        "@opentui/core": "0.9.9",
+        "web-tree-sitter": "0.25.10",
+      },
+    },
+  },
+  "packages": {
+    "@opentui/core": ["@opentui/core@0.9.9", "", { "dependencies": { "bun-ffi-structs": "0.3.1", "diff": "9.0.0", "string-width": "7.2.0" }, "optionalDependencies": { "@opentui/core-darwin-arm64": "0.9.9", "@opentui/core-darwin-x64": "0.9.9", "@opentui/core-linux-arm64": "0.9.9", "@opentui/core-linux-arm64-musl": "0.9.9", "@opentui/core-linux-x64": "0.9.9", "@opentui/core-linux-x64-musl": "0.9.9", "@opentui/core-win32-arm64": "0.9.9", "@opentui/core-win32-x64": "0.9.9" }, "peerDependencies": { "web-tree-sitter": "0.25.10" } }, "sha512-Dq4pFkTvM6QkQw8lcplnRF1JFbW5vSSYmymUA/nIVKOoqSUV/cxV3ns3KkOGwzR/JpeGxGrzc4wXEuY5RYrTzQ=="],
+
+    "@opentui/core-darwin-arm64": ["@opentui/core-darwin-arm64@0.9.9", "", { "os": "darwin", "cpu": "arm64" }, "sha512-KmDAKo9GnvJ8HNw8C9YSUdeA8jO1xjp7YxObPhhfdxfpWCwHOrM2W91pmgW14p52vOdvhCBMZvgX/1mHFAXYbQ=="],
+
+    "@opentui/core-darwin-x64": ["@opentui/core-darwin-x64@0.9.9", "", { "os": "darwin", "cpu": "x64" }, "sha512-3fz8z5kZwawz/PvewzDVDkyVYMrLqIDA/Eat1jwVkzFrqCVqh903P7Qr6Wpf/Ahg5La/qqqZMxRRYjc40qEW+A=="],
+
+    "@opentui/core-linux-arm64": ["@opentui/core-linux-arm64@0.9.9", "", { "os": "linux", "cpu": "arm64" }, "sha512-nHLjJH04gqsE2WW6P0yNuzlxddeBYTwDpyDfscico9YBtOj21stfpEf7G5PIGhfeMCSmsY3D1B52ebrISq0YgA=="],
+
+    "@opentui/core-linux-arm64-musl": ["@opentui/core-linux-arm64-musl@0.9.9", "", { "os": "linux", "cpu": "arm64" }, "sha512-FdbKKXfXk6Y5z46wojVNnHyPuEns8Dn7/ONhYTgBi0Z/dBVc/aRWRYzXHIn7x3ZBLpA0fNU01wTAW3SxgOmBmQ=="],
+
+    "@opentui/core-linux-x64": ["@opentui/core-linux-x64@0.9.9", "", { "os": "linux", "cpu": "x64" }, "sha512-7W0ffV5ci202+6IkY3oh5Y67QWj/CjVJY0LkSaGu56/rLtRWL6RIl0/V9S5NSu2EcwqAyTp8C+EIhBdOoDwhCA=="],
+
+    "@opentui/core-linux-x64-musl": ["@opentui/core-linux-x64-musl@0.9.9", "", { "os": "linux", "cpu": "x64" }, "sha512-LvFHYVK/oWTsjaMj7UknAWMmRlhfpo85vW+RALHd2Y/t0PnRCHlEr2uRWPAlrymqIxU4tqei6BIodQLozc0HLg=="],
+
+    "@opentui/core-win32-arm64": ["@opentui/core-win32-arm64@0.9.9", "", { "os": "win32", "cpu": "arm64" }, "sha512-EiLfLFuNV4z1iXzx0fCDKGuweME4qkQOZgtLQmKak7IXicng02w3hbgkeWZrtPvuuZWB3WkqnNa0j6OD7UbpJQ=="],
+
+    "@opentui/core-win32-x64": ["@opentui/core-win32-x64@0.9.9", "", { "os": "win32", "cpu": "x64" }, "sha512-WhLVmvPr5V+K0LN7ss0Ss0LxgYHyM0SKAaOtWP9oJSt4LnyFnRd3Hy6OQh67dANlCmr/sSkRN8OqQ0thmWuFyA=="],
+
+    "ansi-regex": ["ansi-regex@6.6.0", "", {}, "sha512-XZ5apbzreCbXSKwPjJstu8R0zOi247w3XYwWxtwBXgpZrCyc1Ka7p9/xY0A9/diMewmHbEKz+FIraWaEWjlN5g=="],
+
+    "bun-ffi-structs": ["bun-ffi-structs@0.3.1", "", { "peerDependencies": { "typescript": "^5" } }, "sha512-3gM7PpVWLyrwxWjcilSiGuhWanhZivvo6l0u573NziPH6f/gwk6McbaYgn7oJWov6pKGRTDbrg94W5DcJsKTtQ=="],
+
+    "diff": ["diff@9.0.0", "", {}, "sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw=="],
+
+    "emoji-regex": ["emoji-regex@10.6.0", "", {}, "sha512-toUI84YS5YmxW219erniWD0CIVOo46xGKColeNQRgOzDorgBi1v4D71/OFzgD9GO2UGKIv1C3Sp8DAn0+j5w7A=="],
+
+    "get-east-asian-width": ["get-east-asian-width@1.7.0", "", {}, "sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q=="],
+
+    "string-width": ["string-width@7.2.0", "", { "dependencies": { "emoji-regex": "^10.3.0", "get-east-asian-width": "^1.0.0", "strip-ansi": "^7.1.0" } }, "sha512-tsaTIkKW9b4N+AEj+SVA+WhJzV7/zMhcSu78mLKWSk7cXMOSHsBKFWUs0fWwq8QyK3MgJBQRX6Gbi4kYbdvGkQ=="],
+
+    "strip-ansi": ["strip-ansi@7.2.0", "", { "dependencies": { "ansi-regex": "^6.2.2" } }, "sha512-yDPMNjp4WyfYBkHnjIRLfca1i6KMyGCtsVgoKe/z1+6vukgaENdgGBZt+ZmKPc4gavvEZ5OgHfHdrazhgNyG7w=="],
+
+    "typescript": ["typescript@5.9.3", "", { "bin": { "tsc": "bin/tsc", "tsserver": "bin/tsserver" } }, "sha512-jl1vZzPDinLr9eUt3J/t7V6FgNEw9QjvBPdysz9KfQDD41fQrC2Y4vKQdiaUpFT4bXlb1RHhLpp8wtm6M5TgSw=="],
+
+    "web-tree-sitter": ["web-tree-sitter@0.25.10", "", { "peerDependencies": { "@types/emscripten": "^1.40.0" }, "optionalPeers": ["@types/emscripten"] }, "sha512-Y09sF44/13XvgVKgO2cNDw5rGk6s26MgoZPXLESvMXeefBf7i6/73eFurre0IsTW6E14Y0ArIzhUMmjoc7xyzA=="],
+  }
+}
+TCODE_BUN_LOCK
   cat > "$dest/run.sh" <<'TCODE_8fab5a0c17b640840fd1b975'
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-VERSION=0.1.36
+VERSION=0.1.38
 MIN_BUN=1.3.14
 MODE=launch
 INVOKED_FROM_TCODE=${TCODE_INVOKED:-0}
@@ -626,12 +680,12 @@ try{
  assert.equal(app.editor.plainText,'const value = ');assert.equal(fs.readFileSync(path.join(root,'test.js'),'utf8'),'const value = ');
  s.mockInput.pressTab();await render();assert.equal(app.editor.plainText,'const value = 42');assert(calls[0].signal.aborted);assert.equal(fs.readFileSync(path.join(root,'test.js'),'utf8'),'const value = ');
  app.forceCompletion();await wait(()=>calls.length===2);calls[1].publish(';');await render();assert(s.captureCharFrame().includes('const value = 42;'));
- s.mockInput.pressEscape();await render();assert(!app.completion.current(),'Escape did not dismiss');assert(calls[1].signal.aborted);assert.equal(app.editor.plainText,'const value = 42');assert(!s.captureCharFrame().includes('const value = 42;'),'dismissed ghost remains visible');
+ s.mockInput.pressEscape();await wait(()=>calls[1].signal.aborted);await render();assert(!app.completion.current(),'Escape did not dismiss');assert.equal(app.editor.plainText,'const value = 42');assert(!s.captureCharFrame().includes('const value = 42;'),'dismissed ghost remains visible');
  console.log('Native inline completion and Tab acceptance smoke PASS');
 }finally{if(app)app.shutdown();if(s)await s.dispose();fs.rmSync(root,{recursive:true,force:true});}
 TCODE_41c4a21a455cdf14d60a6eec
   cat > "$dest/scripts/delete-smoke.js" <<'TCODE_ae7d70d9322514fed0539152'
-import {createTestRenderer} from '@opentui/core/testing';
+import {createTestRenderer,MouseButtons} from '@opentui/core/testing';
 import {createApp} from '../src/app.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -645,12 +699,13 @@ try{
  const clickModal=async row=>{await s.mockMouse.click(app.modalList.screenX+2,app.modalList.screenY+row);await render();};
  await render();assert(s.captureCharFrame().includes(root),'path header missing');
  await s.mockMouse.click(app.list.screenX+3,app.list.screenY+1);await render();assert.equal(app.workspace.active,'a.txt');app.editor.insertText('dirty');
- // Right-button handler uses the same native event shape as the explorer drag smoke.
- app.panes.left.onMouse({type:'down',button:2,x:app.list.screenX+3,y:app.list.screenY+1,preventDefault(){},stopPropagation(){}});await render();assert(app.overlay.visible);assert(s.captureCharFrame().includes('Delete file'));
+ await s.mockMouse.click(app.list.screenX+3,app.list.screenY+1,MouseButtons.RIGHT);await render();assert(app.overlay.visible);assert(s.captureCharFrame().includes('Delete file'));
  await clickModal(1);assert(s.captureCharFrame().includes('permanently'));assert(s.captureCharFrame().includes('unsaved buffer'));assert(fs.existsSync(path.join(root,'a.txt')));
  s.mockInput.pressEnter();await render();assert(!app.overlay.visible);assert(fs.existsSync(path.join(root,'a.txt')),'default Enter deleted file');
  app.requestDelete('a.txt');await render();await clickModal(1);assert(!fs.existsSync(path.join(root,'a.txt')));assert(!app.workspace.docs.has('a.txt'));assert(!app.editorDock.owner('a.txt'));
- app.requestDelete('folder');await render();s.mockInput.pressEscape();await render();assert(fs.existsSync(path.join(root,'folder','b.txt')));
+ app.requestDelete('folder');await render();s.mockInput.pressEscape();
+ for(let i=0;i<100&&app.overlay.visible;i++)await new Promise(r=>setTimeout(r,10));
+ await render();assert(!app.overlay.visible,'Escape did not close the delete confirmation');assert(fs.existsSync(path.join(root,'folder','b.txt')));
  app.requestDelete('folder');await render();await clickModal(1);assert(!fs.existsSync(path.join(root,'folder')));
  console.log('Native delete modal and path-heading smoke PASS');
 }finally{app?.shutdown();if(s)await s.dispose();fs.rmSync(root,{recursive:true,force:true});}
@@ -712,6 +767,7 @@ TCODE_2ebee4eccdccaa01c61aa12b
   cat > "$dest/scripts/mouse-smoke.js" <<'TCODE_b611679dabaae56a1fde88c5'
 // Exercises real native hit testing, SGR mouse dispatch and application handlers.
 import {createTestRenderer} from '@opentui/core/testing';
+import {RGBA} from '@opentui/core';
 import {createApp} from '../src/app.js';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -726,11 +782,23 @@ try{
   app=await createApp({renderer:s.renderer,workspace:root,interactive:false});
   const {panes:p,list,workspace:w}=app;
   const render=async()=>{for(let i=0;i<3;i++){await s.renderOnce();await Promise.resolve();}};
+  const spans=()=>s.captureSpans().lines.flatMap(line=>line.spans);
+  const assertHostBackground=()=>assert(spans().every(({bg})=>bg.a===0||bg.intent==='default'),'app painted a fixed background');
   await render();
+  assertHostBackground();
+  assert(spans().some(({text,fg})=>text.includes('File')&&fg.intent==='default'),'menu text did not inherit host foreground');
+  assert(spans().some(({text,fg})=>text.includes('│')&&fg.equals(RGBA.fromHex('#929292'))),'divider foreground changed');
+  const shell=[...app.terminalSessions.values()][0].term;
+  shell.write('shell-default \x1b[41mshell-colored\x1b[0m');await render();
+  assert(spans().some(({text,bg})=>text.includes('shell-default')&&bg.intent==='default'),'shell default background did not inherit');
+  assert(spans().some(({text,bg})=>text.includes('shell-colored')&&bg.a===1&&bg.intent==='rgb'),'shell lost its explicit ANSI background');
+  shell.write('\x1bc');await render();
+  app.prompt.focus();await render();assertHostBackground();
   const clickRow=async row=>{await s.mockMouse.click(list.screenX+3,list.screenY+row);await render();};
   assert(!w.expanded.has('src'));await clickRow(0);assert(w.expanded.has('src'),'directory did not expand');
   assert(s.captureCharFrame().includes('main.js'),'expanded child not rendered');
   await clickRow(1);assert.equal(w.active,path.join('src','main.js'),'file did not open');
+  assertHostBackground();
   await clickRow(0);assert(!w.expanded.has('src'),'directory did not collapse');
   const drag=async(node,dx,dy)=>{const x=node.screenX+Math.floor(node.width/2),y=node.screenY+Math.floor(node.height/2);await s.mockMouse.drag(x,y,x+dx,y+dy);await render();};
   let before=p.left.width;await drag(p.leftSplit,9,0);assert.equal(p.left.width,before+9,'explorer width');
@@ -746,6 +814,7 @@ try{
   s.resize(90,28);await render();assert(p.center.width>0&&p.left.width>0&&p.right.width>0,'resize eliminated a pane');
   const beforeModal=[p.left.width,p.center.width,p.bottom.height,p.right.width];
   app.openPalette();await render();assert(app.overlay.visible,'palette not visible');assert(s.captureCharFrame().includes('Commands'),'palette not rendered');
+  assertHostBackground();
   assert.deepEqual([p.left.width,p.center.width,p.bottom.height,p.right.width],beforeModal,'modal changed pane layout');
   await s.mockMouse.click(list.screenX+2,list.screenY);await render();assert(!app.overlay.visible,'outside click did not dismiss');assert(!w.expanded.has('src'),'outside click leaked into tree');
   app.openPicker();await render();assert(app.overlay.visible,'picker not visible');assert(s.captureCharFrame().includes('README.md'),'file results missing');
@@ -769,15 +838,15 @@ try{
   await s.mockMouse.drag(list.screenX+3,list.screenY+2,first.node.screenX+first.node.width-2,first.node.screenY+Math.floor(first.node.height/2));await render();
   assert.equal(app.editorDock.groups().length,2,'explorer file did not split editor');assert(w.docs.has('zz.txt'));
   // Hold a drag over a collapsed folder; check the actual frame before release.
-  // Direct handler dispatch permits inspection mid-gesture; the real SGR drag below checks routing.
-  const mouse=(type,y)=>p.left.onMouse({type,button:0,x:list.screenX+3,y,preventDefault(){},stopPropagation(){}});
-  mouse('down',list.screenY+2);mouse('drag',list.screenY);await render();
+  const dragX=list.screenX+3;
+  await s.mockMouse.pressDown(dragX,list.screenY+2);await s.mockMouse.moveTo(dragX,list.screenY);await render();
   assert(s.captureCharFrame().includes('↳     zz.txt'),'missing indented drag preview');
+  assertHostBackground();
   assert(fs.existsSync(path.join(w.root,'zz.txt')),'preview moved the actual file');
   assert(!w.expanded.has('z-dir'),'preview persisted expansion');
-  mouse('drag',list.screenY+2);await render();
+  await s.mockMouse.moveTo(dragX,list.screenY+2);await render();
   // Reset preview by opening a modal; no disk change is allowed.
-  app.openPalette();await render();app.closeModal();await render();
+  app.openPalette();await render();app.closeModal();await s.mockMouse.release(dragX,list.screenY+2);await render();
   assert(!s.captureCharFrame().includes('↳     zz.txt'),'preview did not clear');
   assert(fs.existsSync(path.join(w.root,'zz.txt')));
   await s.mockMouse.drag(list.screenX+3,list.screenY+2,list.screenX+3,list.screenY);await render();
@@ -823,7 +892,7 @@ try{
  fs.writeFileSync(path.join(bin,'codex'),'#!/bin/bash\n[[ "$CODEX_HOME" == "$HOME/custom-codex" && "$IDE_PROFILE_LOADED" == yes && -t 0 && -t 1 && "$PWD" == "$IDE_EXPECTED_CWD" ]] && echo HOST_AGENT_OK || echo HOST_AGENT_FAILED\n',{mode:0o755});
  const env={HOME:home,USER:os.userInfo().username,SHELL:'/bin/bash',PATH:bin+':/usr/bin:/bin',CODEX_HOME:home+'/custom-codex',IDE_EXPECTED_CWD:cwd};
  const spec=terminalSpec(env,cwd);let output='',sent=false;
- const done=new Promise((resolve,reject)=>{timer=setTimeout(()=>reject(Error('PTY smoke timed out: '+output.slice(-1000))),10000);proc=Bun.spawn(spec.args,{cwd:spec.cwd,env:spec.env,terminal:{cols:100,rows:24,data:(terminal,bytes)=>{output+=Buffer.from(bytes).toString();if(!sent&&output.includes('PTY_READY> ')){sent=true;terminal.write('codex\r');}if(/\r?\nHOST_AGENT_OK\r?\n/.test(output))resolve();if(/\r?\nHOST_AGENT_FAILED\r?\n/.test(output))reject(Error('Host environment or TTY not inherited'));}}});proc.exited.then(code=>reject(Error('Shell exited early: '+code)));});
+ const done=new Promise((resolve,reject)=>{timer=setTimeout(()=>reject(Error('PTY smoke timed out: '+output.slice(-1000))),10000);proc=Bun.spawn(spec.args,{cwd:spec.cwd,env:spec.env,terminal:{cols:100,rows:24,data:(terminal,bytes)=>{output+=Buffer.from(bytes).toString();if(!sent&&output.includes('PTY_READY> ')){sent=true;terminal.write('codex\r');}if(/[\r\n]HOST_AGENT_OK\r?\n/.test(output))resolve();if(/[\r\n]HOST_AGENT_FAILED\r?\n/.test(output))reject(Error('Host environment or TTY not inherited'));}}});proc.exited.then(code=>reject(Error('Shell exited early: '+code)));});
  await done;assert(sent);console.log('PASS: actual PTY, host PATH, custom CODEX_HOME, workspace cwd, interactive .bashrc and fake host CLI');
 }finally{clearTimeout(timer);try{proc?.kill();proc?.terminal?.close();}catch{}if(proc)await proc.exited;fs.rmSync(root,{recursive:true,force:true});}
 TCODE_33ae99cd16f3a6fbf2a74069
@@ -1447,7 +1516,7 @@ import {ApprovalPolicy,approvalScope} from './approval-policy.js';
 import {contextAllowed,addIntent,intentContext,contextRevision,invalidateProjectContext} from './project-context.js';
 import {emptyUsage,recordUsage,estimateTokens,modelCapacity,usageLines} from './context-metrics.js';
 import {readTools,actionTools,completionTool,readTool,contextFor,toolLoop,hostCommand,applyPatch,SessionStore,trimHistory,providerHistory} from './agent-tools.js';
-import {createCliRenderer,BoxRenderable,TextRenderable,TextareaRenderable,EmbeddedTerminalRenderable,SyntaxStyle,RGBA,StyledText} from '@opentui/core';
+import {createCliRenderer,BoxRenderable,TextRenderable,TextareaRenderable,EmbeddedTerminalRenderable,SyntaxStyle,RGBA,StyledText,TextAttributes} from '@opentui/core';
 import {Workspace,clean,fuzzy,run} from './workspace.js';
 import {providerChat,providerModels,extractReplacement} from './agent.js';
 import {ModelWarmup,promptBindings} from './model-warmup.js';
@@ -1469,22 +1538,23 @@ import {verticalRule,horizontalRule,menus,menuItems} from './chrome.js';
 export async function createApp({renderer,workspace=process.argv[2]||process.cwd(),interactive=true,completionGenerator,completionDelay=160,agentGenerator=providerChat,agentTurn,modelLoader,stateDirectory}={}){
 const host=hostEnvironment();
 const ws=new Workspace(workspace);
-const C={bg:'#181818',side:'#202020',border:'#464646',text:'#d4d4d4',muted:'#929292',active:'#a0a0a0',white:'#ffffff',input:'#303030',selection:'#484848'};
-const r=renderer??await createCliRenderer({exitOnCtrlC:false,backgroundColor:C.bg,useMouse:true,enableMouseMovement:true});
+const C={text:RGBA.defaultForeground(),clear:RGBA.fromValues(0,0,0,0),muted:'#929292',active:'#a0a0a0',highlight:'#ffffff',selection:'#484848'};
+const r=renderer??await createCliRenderer({exitOnCtrlC:false,backgroundColor:C.clear,useMouse:true,enableMouseMovement:true});
+const inputColors={backgroundColor:C.clear,focusedBackgroundColor:C.clear,textColor:C.text,focusedTextColor:C.text,cursorColor:C.text,selectionBg:C.selection,selectionFg:C.highlight};
 let closed=false,agentAbort,steering,agentPhase='idle',refreshTimer,sessionTimer,gitPending=0;
 function shutdown(){if(closed)return;persistSession();persistWorkspace();closed=true;capacityAbort?.abort();clearInterval(refreshTimer);clearInterval(sessionTimer);clearInterval(completionTimer);completion.reset();warmup.stop();r.removePostProcessFn?.(paintGhost);if(interactive){process.off('SIGTERM',shutdown);process.off('SIGINT',shutdown);}agentAbort?.abort();for(const session of terminalSessions.values())stopSession(session);r.destroy();}
 if(interactive){process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);}
 let id=0;const box=(parent,opts={})=>{const v=new BoxRenderable(r,{id:'b'+(++id),flexDirection:'column',...opts});parent.add(v);return v;};
 const text=(parent,content,opts={})=>{const v=new TextRenderable(r,{id:'t'+(++id),content,fg:C.text,flexShrink:0,...opts});parent.add(v);return v;};
-const root=box(r.root,{width:'100%',height:'100%',backgroundColor:C.bg});
-const menuBar=box(root,{height:1,width:'100%',flexShrink:0,flexDirection:'row',backgroundColor:C.bg,overflow:'hidden'});
+const root=box(r.root,{width:'100%',height:'100%'});
+const menuBar=box(root,{height:1,width:'100%',flexShrink:0,flexDirection:'row',overflow:'hidden'});
 const menuButtons={};
-for(const name of Object.keys(menus)){const item=text(menuBar,' '+name+' ',{width:name.length+2,height:1,fg:C.text,selectable:false,wrapMode:'none'});menuButtons[name]=item;item.onMouse=e=>{if(e.type==='down'&&e.button===0&&!command){e.preventDefault();e.stopPropagation();guard(()=>openMenu(name));}else if(e.type==='over')item.fg=C.white;else if(e.type==='out')item.fg=C.text;};}
+for(const name of Object.keys(menus)){const item=text(menuBar,' '+name+' ',{width:name.length+2,height:1,selectable:false,wrapMode:'none'});menuButtons[name]=item;item.onMouse=e=>{if(e.type==='down'&&e.button===0&&!command){e.preventDefault();e.stopPropagation();guard(()=>openMenu(name));}else if(e.type==='over')item.attributes=TextAttributes.BOLD;else if(e.type==='out')item.attributes=0;};}
 const main=box(root,{flexGrow:1,minHeight:0,flexDirection:'row'});
-const left=box(main,{width:'24%',flexShrink:0,minWidth:0,backgroundColor:C.side,minHeight:0,overflow:'hidden'});
-const leftTitle=text(left,'',{height:1,width:'100%',fg:C.white,wrapMode:'none',truncate:true,selectable:false});
+const left=box(main,{width:'24%',flexShrink:0,minWidth:0,minHeight:0,overflow:'hidden'});
+const leftTitle=text(left,'',{height:1,width:'100%',wrapMode:'none',truncate:true,selectable:false});
 const list=text(left,'',{width:'100%',flexShrink:1,flexGrow:1,minHeight:0,wrapMode:'none',truncate:true,selectable:false,overflow:'hidden'});
-const divider=(parent,axis)=>text(parent,axis==='x'?'│':'─',{...(axis==='x'?{width:1,height:'100%'}:{height:1,width:'100%'}),flexShrink:0,fg:C.muted,bg:C.bg,wrapMode:'none',selectable:false,overflow:'hidden'});
+const divider=(parent,axis)=>text(parent,axis==='x'?'│':'─',{...(axis==='x'?{width:1,height:'100%'}:{height:1,width:'100%'}),flexShrink:0,fg:C.muted,wrapMode:'none',selectable:false,overflow:'hidden'});
 const leftSplit=divider(main,'x');
 const center=box(main,{flexGrow:1,flexShrink:1,minWidth:0,minHeight:0,overflow:'hidden'});
 const editorBox=box(center,{flexGrow:1,minHeight:0,overflow:'hidden'});
@@ -1497,25 +1567,26 @@ let syntax=null;try{syntax=SyntaxStyle.fromStyles({keyword:{fg:RGBA.fromHex('#c5
 function highlight(){for(const [g,v] of editorViews){const d=ws.docs.get(g.active),key=(d?.rel||'')+'\0'+(d?.text||'');if(key===v.highlightKey)continue;v.highlightKey=key;if(!syntax)continue;try{v.ed.clearAllHighlights();if(!d||d.text.length>100000)continue;let offset=0;for(const line of d.text.split('\n')){for(const t of tokens(line,d.rel)){const styleId=syntax.getStyleId(t.kind);if(styleId!==null)v.ed.addHighlightByCharRange({start:v.ed.editBuffer.stringIndexToCellOffset(offset+t.start),end:v.ed.editBuffer.stringIndexToCellOffset(offset+t.end),styleId});}offset+=line.length+1;}}catch{try{v.ed.clearAllHighlights();}catch{}}}}
 function drawGutter(){for(const [g,v] of editorViews){const first=Math.max(0,Math.floor(v.ed.scrollY||0)),h=Math.max(1,Math.floor(v.ed.height||12));v.gutter.content=g.active?Array.from({length:Math.max(0,Math.min(h,v.ed.lineCount-first))},(_,i)=>String(first+i+1).padStart(4)+' ').join('\n'):'';}}
 const rightSplit=divider(main,'x');
-const right=box(main,{width:'29%',flexShrink:0,minWidth:0,backgroundColor:C.side,minHeight:0,overflow:'hidden'});
-const agentTitle=text(right,'',{height:1,fg:C.white,wrapMode:'none',truncate:true,selectable:false});
+const right=box(main,{width:'29%',flexShrink:0,minWidth:0,minHeight:0,overflow:'hidden'});
+const agentTitle=text(right,'',{height:1,wrapMode:'none',truncate:true,selectable:false});
 const policyButton=text(right,' [ Manual approve ]',{height:1,fg:C.muted,wrapMode:'none',truncate:true,selectable:false});
 policyButton.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);guard(approvalMenu);}};
 agentTitle.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);const x=e.x-agentTitle.screenX;const hit=agentTitle._hit?.find(v=>x>=v.start&&x<v.end);if(hit)guard(hit.action);}};
 const agentInfo=text(right,'',{height:2,fg:C.muted});
 const agentView=text(right,'',{flexShrink:1,flexGrow:1,minHeight:0,wrapMode:'none',truncate:true,selectable:false});
 const promptSplit=divider(right,'y');
-const prompt=new TextareaRenderable(r,{id:'prompt',width:'100%',height:4,flexShrink:0,wrapMode:'word',placeholder:'Ask about current file…',keyBindings:promptBindings,onSubmit:()=>submitPrompt(),backgroundColor:'#303030',focusedBackgroundColor:'#373737',textColor:C.white,cursorColor:C.white,selectionBg:C.selection});right.add(prompt);
+const prompt=new TextareaRenderable(r,{id:'prompt',width:'100%',height:4,flexShrink:0,wrapMode:'word',placeholder:'Ask about current file…',placeholderColor:C.muted,keyBindings:promptBindings,onSubmit:()=>submitPrompt(),...inputColors});right.add(prompt);
 const sendButton=text(right,' [ Send ]',{height:1,fg:C.muted,selectable:false,wrapMode:'none',truncate:true});
-sendButton.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);submitPrompt();}else if(e.type==='over')sendButton.fg=C.white;else if(e.type==='out')sendButton.fg=C.muted;};
+sendButton.onMouse=e=>{if(!command&&e.type==='down'&&e.button===0){consume(e);submitPrompt();}else if(e.type==='over')sendButton.fg=C.text;else if(e.type==='out')sendButton.fg=C.muted;};
 const contextMeta=text(right,'',{height:3,fg:C.muted,wrapMode:'none',truncate:true,selectable:false});
-const status=text(root,'',{height:1,bg:C.side,fg:C.text,wrapMode:'none',truncate:true});
+const status=text(root,'',{height:1,wrapMode:'none',truncate:true});
 // Absolute sibling overlay: no changes to the workspace flex layout.
-const overlay=box(root,{position:'absolute',top:0,left:0,width:'100%',height:'100%',zIndex:100,visible:false,alignItems:'center',justifyContent:'center',backgroundColor:RGBA.fromValues(0,0,0,0.52)});
-const cmdBox=box(overlay,{width:64,height:8,flexShrink:0,border:true,borderColor:C.active,backgroundColor:C.side,overflow:'hidden'});
-const modalTitle=text(cmdBox,'',{height:1,fg:C.white,wrapMode:'none',truncate:true});
+const overlay=box(root,{position:'absolute',top:0,left:0,width:'100%',height:'100%',zIndex:100,visible:false,alignItems:'center',justifyContent:'center'});
+// Fill beneath dialogs with terminal-default cells to clear the pane text underneath.
+const cmdBox=box(overlay,{width:64,height:8,flexShrink:0,border:true,borderColor:C.active,backgroundColor:RGBA.defaultBackground(),overflow:'hidden'});
+const modalTitle=text(cmdBox,'',{height:1,wrapMode:'none',truncate:true});
 const modalDetail=text(cmdBox,'',{height:1,width:'100%',fg:C.text,wrapMode:'none',truncate:true,visible:false});
-const cmd=new TextareaRenderable(r,{id:'command',height:1,width:'100%',wrapMode:'none',backgroundColor:C.input,focusedBackgroundColor:C.input,textColor:C.white,cursorColor:C.white,selectionBg:C.selection});cmdBox.add(cmd);
+const cmd=new TextareaRenderable(r,{id:'command',height:1,width:'100%',wrapMode:'none',...inputColors});cmdBox.add(cmd);
 const modalList=text(cmdBox,'',{width:'100%',flexGrow:1,flexShrink:1,minHeight:0,wrapMode:'none',truncate:true,selectable:false,overflow:'hidden'});
 const modalHint=text(cmdBox,'',{height:1,fg:C.muted,wrapMode:'none',truncate:true});
 
@@ -1593,15 +1664,15 @@ const completion=new CompletionController({snapshot:completionSnapshot,delay:com
  return stream(retrievalMessages(history,results,candidate));
 
 }),changed:()=>{if(!closed){r.requestRender();if(ed)drawStatus();}},error:e=>say('Autocomplete: '+e.message)});
-const ghostColor=RGBA.fromHex('#777777'),ghostBg=RGBA.fromHex(C.bg),normalColor=RGBA.fromHex(C.text);
+const ghostColor=RGBA.fromHex('#777777');
 function ghostPlan(){const item=completion.current();if(!item)return null;const {snapshot:s,text:value}=item;const cursor=ed.visualCursor;const after=s.text.slice(s.index).split('\n');const rows=ghostRows({suggestion:value,suffix:after[0],following:after.slice(1),row:cursor.visualRow,col:cursor.visualCol,width:ed.width,height:ed.height,measure:t=>ed.editBuffer.measureText(t)});return rows.length?{rows,view:ed}:null;}
 function paintGhost(buffer){
  const plan=ghostPlan(),view=plan?.view||ed;if(!view||closed||command||focus!=='editor'||r.currentFocusedRenderable!==view)return;
  const spinning=autocomplete&&editorViews.get(editorDock.active)?.completionArmed&&(completion.pending||warmup.state==='loading')&&contextAllowed(ws.active);
  if(!plan&&!spinning)return;
  buffer.pushScissorRect(view.screenX,view.screenY,view.width,view.height);
- try{for(const row of plan?.rows||[]){const x=view.screenX+row.col,y=view.screenY+row.row;if(row.ghost)buffer.drawText(row.ghost,x,y,ghostColor,ghostBg);if(row.tail)buffer.drawText(row.tail,x+view.editBuffer.measureText(row.ghost),y,normalColor,ghostBg);}
- if(spinning){const cursor=view.visualCursor,idx=view.editBuffer.cellOffsetToStringIndex(view.logicalCursor.offset),first=plan?.rows[0];const cell=spinnerCell({row:cursor.visualRow,col:cursor.visualCol,suffix:view.plainText.slice(idx),width:view.width,height:view.height,measure:t=>view.editBuffer.measureText(t),occupied:first?view.editBuffer.measureText(first.ghost+first.tail):0});if(cell)buffer.drawText(cell.text,view.screenX+cell.col,view.screenY+cell.row,ghostColor,ghostBg);}
+ try{for(const row of plan?.rows||[]){const x=view.screenX+row.col,y=view.screenY+row.row;if(row.ghost)buffer.drawText(row.ghost,x,y,ghostColor,C.clear);if(row.tail)buffer.drawText(row.tail,x+view.editBuffer.measureText(row.ghost),y,C.text,C.clear);}
+ if(spinning){const cursor=view.visualCursor,idx=view.editBuffer.cellOffsetToStringIndex(view.logicalCursor.offset),first=plan?.rows[0];const cell=spinnerCell({row:cursor.visualRow,col:cursor.visualCol,suffix:view.plainText.slice(idx),width:view.width,height:view.height,measure:t=>view.editBuffer.measureText(t),occupied:first?view.editBuffer.measureText(first.ghost+first.tail):0});if(cell)buffer.drawText(cell.text,view.screenX+cell.col,view.screenY+cell.row,ghostColor,C.clear);}
  }finally{buffer.popScissorRect();}
 }
 r.addPostProcessFn(paintGhost);
@@ -1636,7 +1707,7 @@ function drawList(){
     lastListContent=key;
   }
   const title=workspaceHeading(ws.root,left.width||list.width||1);if(title!==lastListTitle){leftTitle.content=title;lastListTitle=title;}
-  leftTitle.bg=d?.hover?.valid&&d.hover.folder===''?'#121212':C.side;leftTitle.fg=d?.hover?.valid&&d.hover.folder===''?C.muted:C.white;
+  leftTitle.fg=d?.hover?.valid&&d.hover.folder===''?C.muted:C.text;
 }
 let lastListContent,lastListTitle,plainExplorerPreview=false;
 function tree(){if(objectDrag?.kind==='entry'&&mode==='tree'){drawList();return;}const keep=mode==='tree'?entries[selected]?.rel:undefined;if(mode!=='tree'){listStart=0;selected=0;}mode='tree';entries=ws.tree().map(e=>({...e,label:treeLabel(e)}));const i=entries.findIndex(e=>e.rel===keep);if(i>=0)selected=i;drawList();}
@@ -1680,7 +1751,7 @@ const nodes={left,right,bottom,prompt};
 let highlighted=null,dragging=false;
 const drag=createDragController({hit:(x,y)=>splitAt(panes,x,y),read:k=>nodes[k][k==='left'||k==='right'?'width':'height'],write:resizePane,highlight:(kind,active)=>{
   if(kind===highlighted&&active===dragging)return;highlighted=kind;dragging=active;
-  for(const [k,v] of Object.entries(splits))v.fg=k===kind?C.white:C.muted;
+  for(const [k,v] of Object.entries(splits))v.fg=k===kind?C.highlight:C.muted;
 }});
 main.onMouse=e=>{if(['move','over','down'].includes(e.type))lastPointer={x:e.x,y:e.y};if(!command&&!objectEvent(e)&&!resizeDockEvent(e))drag.handle(e);};
 const ruleCache=new Map();
@@ -1848,19 +1919,19 @@ async function gitStage(unstage=false){if(!ws.active)throw Error('Open a file');
 const consume=e=>{e.preventDefault();e.stopPropagation();};
 const asciiLabel=s=>clean(s).replace(/[^\x20-\x7e]/gu,'?');
 function place(node,x,y,w,h){const values={left:x,top:y,width:Math.max(0,w),height:Math.max(0,h)};for(const [k,v] of Object.entries(values))if(node._dockRect?.[k]!==v)node[k]=v;node._dockRect=values;}
-function destroyNode(n){n.parent?.remove(n.id);n.destroyRecursively();}
-function makeHeader(parent,g,kind,absolute=false){const h=text(parent,'',{height:1,width:'100%',bg:C.side,fg:C.white,wrapMode:'none',truncate:true,selectable:false,...(absolute?{position:'absolute',top:0,left:0,zIndex:2}:{})});h.onMouse=e=>{if(command)return;if(e.type==='down'&&e.button===0){const item=h._hit?.find(i=>e.x-h.screenX>=i.start&&e.x-h.screenX<i.end);if(!item)return;consume(e);if(item.tab!==undefined)beginObject(e,{kind,tab:item.tab,group:g});else guard(item.action);}else objectEvent(e);};return h;}
+function destroyNode(n){n.parent?.remove(n);n.destroyRecursively();}
+function makeHeader(parent,g,kind,absolute=false){const h=text(parent,'',{height:1,width:'100%',wrapMode:'none',truncate:true,selectable:false,...(absolute?{position:'absolute',top:0,left:0,zIndex:2}:{})});h.onMouse=e=>{if(command)return;if(e.type==='down'&&e.button===0){const item=h._hit?.find(i=>e.x-h.screenX>=i.start&&e.x-h.screenX<i.end);if(!item)return;consume(e);if(item.tab!==undefined)beginObject(e,{kind,tab:item.tab,group:g});else guard(item.action);}else objectEvent(e);};return h;}
 function drawHeader(h,g,kind){let line='',hits=[];const add=(label,item)=>{const start=line.length;line+=label;hits.push({start,end:line.length,...item});};const editor=kind==='editor';const focusGroup=()=>editor?activateEditor(g):activateTerminal(g,g.active,false);const act=fn=>()=>{sync();focusGroup();fn();};
  add('+ ',{action:act(()=>editor?picker():newTerminal())});add('| ',{action:act(()=>editor?splitEditor('right'):newTerminal(true,'right'))});add('- ',{action:act(()=>editor?splitEditor('bottom'):newTerminal(true,'bottom'))});add('x ',{action:act(()=>editor?closeTab():closeTerminal(g.active))});if(editor)add('S ',{action:act(save)});
  const visible=[...g.tabs];if(g.active&&visible.includes(g.active)){const i=visible.indexOf(g.active);let total=visible.slice(0,i).reduce((n,t)=>n+Math.min(24,asciiLabel(editor?path.basename(t):terminalSessions.get(t)?.label||'shell').length)+5,0);while(total>Math.max(0,h.width-line.length-10)&&visible[0]!==g.active){const t=visible.shift();total-=Math.min(24,asciiLabel(editor?path.basename(t):terminalSessions.get(t)?.label||'shell').length)+5;}}
  for(const tab of visible){let label=asciiLabel(editor?path.basename(tab):terminalSessions.get(tab)?.label||'shell');if(label.length>24)label=label.slice(0,21)+'...';const dirty=editor&&ws.docs.get(tab)?.text!==ws.docs.get(tab)?.saved;add(`${tab===g.active?'[':' '}${label}${dirty?'*':''}${tab===g.active?']':' '} `,{tab});}
  h._hit=hits;if(h._lastText!==line){h._lastText=line;h.content=line;}
 }
-function createEditorView(g){const node=box(editorBox,{position:'absolute',top:0,left:0,width:1,height:1,overflow:'hidden'});const header=makeHeader(node,g,'editor');const body=box(node,{flexGrow:1,minHeight:0,flexDirection:'row',overflow:'hidden'});const gutter=text(body,'',{width:5,fg:C.muted,flexShrink:0,selectable:false});const editor=new TextareaRenderable(r,{id:'editor-'+g.id,flexGrow:1,minWidth:0,minHeight:0,wrapMode:'none',backgroundColor:C.bg,focusedBackgroundColor:C.bg,textColor:C.text,cursorColor:C.white,selectionBg:C.selection,selectionOccupancy:'boundary',placeholder:''});body.add(editor);if(syntax)editor.syntaxStyle=syntax;const v={node,header,gutter,ed:editor,loaded:undefined,highlightKey:''};editorViews.set(g,v);editor.on('focused',()=>{if(!loading&&editorDock.active!==g){sync();activateEditor(g,false);}if(!command)focus='editor';queueMicrotask(()=>completion.observe());});editor.on('blurred',()=>{v.completionArmed=false;v.completionText=editor.plainText;queueMicrotask(()=>completion.observe());});return v;}
+function createEditorView(g){const node=box(editorBox,{position:'absolute',top:0,left:0,width:1,height:1,overflow:'hidden'});const header=makeHeader(node,g,'editor');const body=box(node,{flexGrow:1,minHeight:0,flexDirection:'row',overflow:'hidden'});const gutter=text(body,'',{width:5,fg:C.muted,flexShrink:0,selectable:false});const editor=new TextareaRenderable(r,{id:'editor-'+g.id,flexGrow:1,minWidth:0,minHeight:0,wrapMode:'none',...inputColors,selectionOccupancy:'boundary',placeholder:''});body.add(editor);if(syntax)editor.syntaxStyle=syntax;const v={node,header,gutter,ed:editor,loaded:undefined,highlightKey:''};editorViews.set(g,v);editor.on('focused',()=>{if(!loading&&editorDock.active!==g){sync();activateEditor(g,false);}if(!command)focus='editor';queueMicrotask(()=>completion.observe());});editor.on('blurred',()=>{v.completionArmed=false;v.completionText=editor.plainText;queueMicrotask(()=>completion.observe());});return v;}
 function loadEditor(g,force=false){const v=editorViews.get(g);if(!v||(!force&&v.loaded===g.active))return;const d=ws.docs.get(g.active);const previous=loading;loading=true;try{v.ed.setText(d?.text||'');if(d)v.ed.setCursor(d.cursor.row,d.cursor.col);v.loaded=g.active;v.highlightKey='';v.completionText=v.ed.plainText;v.completionArmed=false;}finally{loading=previous;}}
 function activateEditor(g,reload=true){if(!g)return;editorDock.active=g;const v=editorViews.get(g);if(!v)return;ed=v.ed;gutter=v.gutter;tabs=v.header;ws.active=g.active;if(reload)loadEditor(g);drawTabs();drawStatus();}
 function activateTerminal(g,id,focusIt=true){if(!g||!id)return;terminalDock.select(g,id);term=terminalSessions.get(id)?.term;layoutDocks();if(focusIt)setFocus('terminal');}
-function createSession(){const id=++terminalSerial;const t=new EmbeddedTerminalRenderable(r,{id:'terminal-'+id,position:'absolute',top:0,left:0,width:1,height:1,cols:60,rows:10,maxScrollback:4*1024*1024});bottom.add(t);const v={id,term:t,label:'shell '+id,proc:null};terminalSessions.set(id,v);t.onData=data=>{try{v.proc?.terminal?.write(data);}catch(e){say(e.message);}};t.onTerminalResize=(cols,rows)=>{try{v.proc?.terminal?.resize(cols,rows);}catch{}};t.on('focused',()=>{const g=terminalDock.owner(id);if(g&&!command){terminalDock.select(g,id);term=t;focus='terminal';}});return v;}
+function createSession(){const id=++terminalSerial;const t=new EmbeddedTerminalRenderable(r,{id:'terminal-'+id,position:'absolute',top:0,left:0,width:1,height:1,cols:60,rows:10,maxScrollback:4*1024*1024,transparentBackground:true});bottom.add(t);const v={id,term:t,label:'shell '+id,proc:null};terminalSessions.set(id,v);t.onData=data=>{try{v.proc?.terminal?.write(data);}catch(e){say(e.message);}};t.onTerminalResize=(cols,rows)=>{try{v.proc?.terminal?.resize(cols,rows);}catch{}};t.on('focused',()=>{const g=terminalDock.owner(id);if(g&&!command){terminalDock.select(g,id);term=t;focus='terminal';}});return v;}
 function newTerminal(start=true,edge='center',reveal=true){const g=terminalDock.active;if(edge!=='center'&&g.tabs.length&&terminalDock.groups().length>=8)throw Error('Maximum eight split panes');if(reveal)togglePanel(bottom,true);const v=createSession();if(edge==='center'||!g.tabs.length)terminalDock.add(v.id,g);else terminalDock.move(v.id,g,edge);layoutDocks();activateTerminal(terminalDock.owner(v.id),v.id,start);if(start&&interactive)startShell(v);return v;}
 function closeTerminal(id){const v=terminalSessions.get(id);if(!v)return;const close=()=>{stopSession(v);terminalDock.remove(id);terminalSessions.delete(id);destroyNode(v.term);if(!terminalSessions.size)newTerminal(interactive);else{layoutDocks();activateTerminal(terminalDock.active,terminalDock.active.active);}};if(v.proc)confirm('Close running '+v.label+'?',close);else close();}
 function resetEditorDock(){for(const v of editorViews.values())destroyNode(v.node);editorViews.clear();editorDock.root=editorDock.group();editorDock.active=editorDock.root;layoutDocks();activateEditor(editorDock.active,false);}
@@ -1870,7 +1941,7 @@ function dropEditor(rel,g,edge){sync();if(edge!=='center'&&g.tabs.length&&editor
 function layoutDocks(){if(closed)return;for(const [dock,area,kind] of [[editorDock,editorBox,'editor'],[terminalDock,bottom,'terminal']]){const {leaves,rules}=dock.layout(area.width||1,area.height||1),groups=new Set(leaves.map(l=>l.group));
  if(kind==='editor'){for(const [g,v] of editorViews)if(!groups.has(g)){destroyNode(v.node);editorViews.delete(g);}for(const l of leaves){const v=editorViews.get(l.group)||createEditorView(l.group);place(v.node,l.x,l.y,l.w,l.h);v.node.visible=l.w>0&&l.h>0;loadEditor(l.group);drawHeader(v.header,l.group,kind);}}
  else{for(const [g,h] of terminalHeaders)if(!groups.has(g)){destroyNode(h);terminalHeaders.delete(g);}const visibleIds=new Set(leaves.filter(l=>l.w>0&&l.h>1).map(l=>l.group.active));for(const v of terminalSessions.values())if(v.term.visible!==visibleIds.has(v.id))v.term.visible=visibleIds.has(v.id);for(const l of leaves){let h=terminalHeaders.get(l.group);if(!h){h=makeHeader(bottom,l.group,kind,true);terminalHeaders.set(l.group,h);}place(h,l.x,l.y,l.w,1);h.visible=l.w>0&&l.h>0;drawHeader(h,l.group,kind);const v=terminalSessions.get(l.group.active);if(v){place(v.term,l.x,l.y+1,l.w,Math.max(0,l.h-1));v.term.visible=l.w>0&&l.h>1;}}}
- const keys=new Set(rules.map(l=>l.node));for(const [n,v] of dockRules)if(v.dock===dock&&!keys.has(n)){destroyNode(v.rule);dockRules.delete(n);}for(const l of rules){let v=dockRules.get(l.node);if(!v){const rule=text(area,'',{position:'absolute',left:0,top:0,width:1,height:1,fg:C.muted,bg:C.bg,selectable:false,wrapMode:'none',overflow:'hidden'});v={rule,dock,area,layout:l};dockRules.set(l.node,v);rule.onMouse=e=>{if(command)return;if(e.type==='down'&&e.button===0){resizeDrag={v,x:e.x,y:e.y,ratio:l.node.ratio};consume(e);}else if(resizeDockEvent(e))return;else if(e.type==='over')rule.fg=C.white;else if(e.type==='out')rule.fg=C.muted;};}v.layout=l;place(v.rule,l.x,l.y,l.w,l.h);const content=connectedRule(l,rules);if(v.rule.content!==content)v.rule.content=content;}}
+ const keys=new Set(rules.map(l=>l.node));for(const [n,v] of dockRules)if(v.dock===dock&&!keys.has(n)){destroyNode(v.rule);dockRules.delete(n);}for(const l of rules){let v=dockRules.get(l.node);if(!v){const rule=text(area,'',{position:'absolute',left:0,top:0,width:1,height:1,fg:C.muted,selectable:false,wrapMode:'none',overflow:'hidden'});v={rule,dock,area,layout:l};dockRules.set(l.node,v);rule.onMouse=e=>{if(command)return;if(e.type==='down'&&e.button===0){resizeDrag={v,x:e.x,y:e.y,ratio:l.node.ratio};consume(e);}else if(resizeDockEvent(e))return;else if(e.type==='over')rule.fg=C.highlight;else if(e.type==='out')rule.fg=C.muted;};}v.layout=l;place(v.rule,l.x,l.y,l.w,l.h);const content=connectedRule(l,rules);if(v.rule.content!==content)v.rule.content=content;}}
 }
 function resizeDockEvent(e){if(!resizeDrag)return false;if(!['drag','drag-end','up'].includes(e.type))return false;const d=resizeDrag,l=d.v.layout;if(l.available>0&&e.type!=='up'){const delta=l.node.axis==='x'?e.x-d.x:e.y-d.y;l.node.ratio=Math.max(l.min/l.available,Math.min(1-l.min/l.available,d.ratio+delta/l.available));layoutDocks();}if(e.type!=='drag')resizeDrag=null;consume(e);return true;}
 function beginObject(e,data){objectDrag={...data,x:e.x,y:e.y,moved:false};consume(e);}
@@ -2570,15 +2641,13 @@ export function hoverFolder(previous,x,y,row,inside){
 
 // OpenTUI native scene validates every TextChunk, including separators.
 // Keep chunk construction independent of the renderer for regression tests.
-export function previewChunks(lines,width,color){
+export function previewChunks(lines,color){
   const chunks=[];
-  const styles={target:['#a0a0a0','#121212'],invalid:['#777777','#191919'],preview:['#d4d4d4','#303030']};
-  const columns=Number.isFinite(width)?Math.max(0,Math.floor(width)):0;
+  const styles={target:'#a0a0a0',invalid:'#777777',preview:'#929292'};
   for(const [i,line] of lines.entries()){
     if(i)chunks.push({__isChunk:true,text:'\n'});
     const style=styles[line.style];
-    const text=String(line.text);
-    chunks.push({__isChunk:true,text:style?text.padEnd(columns):text,...(style?{fg:color(style[0]),bg:color(style[1])}:{})});
+    chunks.push({__isChunk:true,text:String(line.text),...(style?{fg:color(style)}:{})});
   }
   return chunks;
 }
@@ -2586,7 +2655,7 @@ export function previewChunks(lines,width,color){
 // A presentation failure must not interrupt filesystem drag/drop processing.
 export function renderPreviewRows(list,lines,{StyledText,RGBA,plainOnly=false}){
   if(!plainOnly&&lines.some(line=>line.style!=='normal')){
-    try{list.content=new StyledText(previewChunks(lines,list.width,c=>RGBA.fromHex(c)));return false;}
+    try{list.content=new StyledText(previewChunks(lines,c=>RGBA.fromHex(c)));return false;}
     catch{list.content=lines.map(line=>line.text).join('\n');return true;}
   }
   list.content=lines.map(line=>line.text).join('\n');return false;
@@ -2756,7 +2825,21 @@ export class Workspace {
   open(rel){rel=path.relative(this.root,this.resolve(rel));if(!this.docs.has(rel)){const text=this.read(rel);const crlf=text.includes('\r\n')&&!text.replaceAll('\r\n','').includes('\n');const bom=text.startsWith('\ufeff');const content=(bom?text.slice(1):text).replaceAll('\r\n','\n');this.docs.set(rel,{rel,text:content,saved:content,disk:text,crlf,bom,cursor:{row:0,col:0}});}this.active=rel;return this.docs.get(rel);}
   get doc(){return this.docs.get(this.active);}
   dirty(){return [...this.docs.values()].filter(d=>d.text!==d.saved);}
-  save(rel=this.active){const d=this.docs.get(rel);if(!d)throw Error('No open file');const abs=this.resolve(rel);if(this.read(rel)!==d.disk)throw Error('File changed on disk. Use Reload or Save As before overwriting.');const content=(d.bom?'\ufeff':'')+(d.crlf?d.text.replaceAll('\n','\r\n'):d.text);if(Buffer.byteLength(content)>MAX_FILE)throw Error('File exceeds 1 MiB');const tmp=path.join(path.dirname(abs),'.openwork-'+randomUUID()+'.tmp');try{fs.writeFileSync(tmp,content,{flag:'wx',mode:fs.statSync(abs).mode & 0o777});fs.renameSync(tmp,abs);}finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}d.saved=d.text;d.disk=content;return d;}
+  save(rel=this.active){
+    const d=this.docs.get(rel);if(!d)throw Error('No open file');
+    const abs=this.resolve(rel);if(this.read(rel)!==d.disk)throw Error('File changed on disk. Use Reload or Save As before overwriting.');
+    const content=(d.bom?'\ufeff':'')+(d.crlf?d.text.replaceAll('\n','\r\n'):d.text);
+    if(Buffer.byteLength(content)>MAX_FILE)throw Error('File exceeds 1 MiB');
+    const mode=fs.statSync(abs).mode & 0o777;
+    const tmp=path.join(path.dirname(abs),'.openwork-'+randomUUID()+'.tmp');
+    const fd=fs.openSync(tmp,'wx',0o600);
+    try{
+      try{fs.writeFileSync(fd,content);fs.fchmodSync(fd,mode);}
+      finally{fs.closeSync(fd);}
+      fs.renameSync(tmp,abs);
+    }finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp);}
+    d.saved=d.text;d.disk=content;return d;
+  }
   create(rel,text=''){const abs=this.resolve(rel,true);if(abs===this.root)throw Error('Specify a filename');fs.mkdirSync(path.dirname(abs),{recursive:true});fs.writeFileSync(abs,text,{flag:'wx'});let d=path.dirname(path.relative(this.root,abs));while(d!=='.'){this.expanded.add(d);d=path.dirname(d);}return this.open(rel);}
   close(rel=this.active){this.docs.delete(rel);this.active=[...this.docs.keys()].at(-1)??null;}
   reload(){const rel=this.active;if(!rel)return;this.read(rel);this.docs.delete(rel);return this.open(rel);}
@@ -3201,10 +3284,10 @@ test('preview and cancellation leave open dirty buffer unchanged; commit remaps 
 const sample=[{style:'normal',text:'  root.txt'},{style:'target',text:'  dst'},{style:'preview',text:'↳   root.txt'},{style:'invalid',text:'  src'}];
 class StrictStyledText{constructor(chunks){for(const c of chunks){if(c.__isChunk!==true||typeof c.text!=='string')throw new TypeError('Invalid native scene StyledText chunk');}this.chunks=chunks;}}
 const RGBA={fromHex:c=>c};
-test('native chunk contract: every normal, styled and newline chunk is branded',()=>{const c=previewChunks(sample,20,x=>x);assert.equal(c.length,7);assert(c.every(x=>x.__isChunk===true&&typeof x.text==='string'));assert.equal(c[1].text,'\n');assert.equal(c[0].bg,undefined);assert.equal(c[2].bg,'#121212');assert.equal(c[4].bg,'#303030');assert.equal(c[6].bg,'#191919');assert.equal(c[2].text.length,20);assert.doesNotThrow(()=>new StrictStyledText(c));});
+test('normal, styled and newline chunks are branded and inherit the background',()=>{const c=previewChunks(sample,x=>x);assert.equal(c.length,7);assert(c.every(x=>x.__isChunk===true&&typeof x.text==='string'&&x.bg===undefined));assert.equal(c[1].text,'\n');assert.equal(c[2].fg,'#a0a0a0');assert.equal(c[4].fg,'#929292');assert.equal(c[6].fg,'#777777');assert.doesNotThrow(()=>new StrictStyledText(c));});
 test('drag preview writes native-contract chunks; subsequent cancellation restores plain text',()=>{const list={width:20};assert.equal(renderPreviewRows(list,sample,{StyledText:StrictStyledText,RGBA}),false);assert(list.content instanceof StrictStyledText);assert.equal(renderPreviewRows(list,[sample[0]],{StyledText:StrictStyledText,RGBA}),false);assert.equal(list.content,sample[0].text);});
 test('native styled setter rejection falls back to plain preview and disables retry when requested',()=>{let attempts=0,value;const list={width:20,set content(v){if(typeof v!=='string'){attempts++;throw new TypeError('Invalid native scene StyledText chunk');}value=v;}};assert.equal(renderPreviewRows(list,sample,{StyledText:StrictStyledText,RGBA}),true);assert.equal(value,sample.map(x=>x.text).join('\n'));assert.equal(renderPreviewRows(list,sample,{StyledText:StrictStyledText,RGBA,plainOnly:true}),false);assert.equal(attempts,1);});
-test('preview chunks remain valid for Unicode names and narrow or unknown viewport width',()=>{for(const width of [0,1,NaN,undefined,3.5]){const c=previewChunks([{style:'preview',text:'↳   日本語.js'}],width,x=>x);assert.equal(c[0].text,'↳   日本語.js');assert.doesNotThrow(()=>new StrictStyledText(c));}});
+test('preview chunks preserve Unicode names',()=>{const c=previewChunks([{style:'preview',text:'↳   日本語.js'}],x=>x);assert.equal(c[0].text,'↳   日本語.js');assert.doesNotThrow(()=>new StrictStyledText(c));});
 TCODE_41aff9728364417af98dad1d
   cat > "$dest/test/web-research.test.js" <<'TCODE_e278e219e00f91dedd3b58af'
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
@@ -3254,7 +3337,17 @@ test('real host process creates venv in workspace; explorer toggle reveals it wi
 test('external create, rename and removal appear in the next explorer snapshot',t=>{const {root,ws}=fixture(t);ws.showHidden=true;fs.mkdirSync(path.join(root,'.generated'));assert(ws.tree().some(e=>e.rel==='.generated'));fs.renameSync(path.join(root,'.generated'),path.join(root,'generated'));assert(!ws.tree().some(e=>e.rel==='.generated'));assert(ws.tree().some(e=>e.rel==='generated'));fs.rmdirSync(path.join(root,'generated'));assert(!ws.tree().some(e=>e.rel==='generated'));});
 test('hidden visibility, chat, preferences, plan and artifact recall survive directory aliases and stay isolated',t=>{const {tmp,root}=fixture(t);const other=path.join(tmp,'other'),alias=path.join(tmp,'alias');fs.mkdirSync(other);fs.symlinkSync(root,alias);const sdir=path.join(tmp,'sessions'),wdir=path.join(tmp,'settings'),mdir=path.join(tmp,'memory');const a=new SessionStore(new Workspace(root).root,sdir);a.current.messages=[{role:'user',content:'Build the project'}];a.save();const m=new AgentMemory(mdir,root,a.current.id);m.begin('Build the project','1. Implement');const id=m.archive('note',{text:'durable project sentinel'});new WorkspaceSettings(root,{dir:wdir}).save({showHidden:true,providerTags:{ollama:'local'}},{[a.current.id]:{always:['shell']}},[a.current.id]);const reopened=new Workspace(alias);const b=new SessionStore(reopened.root,sdir);assert.equal(b.current.id,a.current.id);assert.equal(b.current.messages[0].content,'Build the project');const p=new WorkspaceSettings(alias,{dir:wdir}).load({},[b.current.id]);assert.equal(p.settings.showHidden,true);assert.equal(p.settings.providerTags.ollama,'local');assert.deepEqual(p.grants[b.current.id].always,['shell']);assert.equal(new AgentMemory(mdir,reopened.root,b.current.id).load(id).data.text,'durable project sentinel');const fresh=new SessionStore(other,sdir);assert.equal(fresh.current.messages.length,0);assert.notEqual(fresh.current.id,b.current.id);assert.equal(new WorkspaceSettings(other,{dir:wdir}).load({},[fresh.current.id]).settings.showHidden,false);assert.equal(new AgentMemory(mdir,other,b.current.id).records.size,0);});
 test('tcode registration preserves caller cwd and forwards arguments; refuses unrelated command',t=>{const {tmp,root}=fixture(t);const app=path.join(tmp,'installed source'),scripts=path.join(app,'scripts'),bin=path.join(tmp,'bin');fs.mkdirSync(scripts,{recursive:true});fs.copyFileSync(new URL('../scripts/register-tcode.sh',import.meta.url),path.join(scripts,'register-tcode.sh'));fs.writeFileSync(path.join(app,'run.sh'),'printf "%s\\n" "$PWD" "$@"\n');const env={...process.env,HOME:tmp,TCODE_BIN_DIR:bin,PATH:bin+':/usr/bin:/bin'};const register=()=>spawnSync('bash',[path.join(scripts,'register-tcode.sh')],{env,encoding:'utf8'});assert.equal(register().status,0);assert.equal(register().status,0);const r=spawnSync('tcode',['a b'],{cwd:root,env,encoding:'utf8'});assert.equal(r.status,0,r.stderr);assert.equal(r.stdout.trim(),root+'\na b');fs.writeFileSync(path.join(bin,'tcode'),'unrelated');assert.notEqual(register().status,0);assert.equal(fs.readFileSync(path.join(bin,'tcode'),'utf8'),'unrelated');});
-test('metadata observation ignores venv setup but detects created and modified source files',t=>{const {root,ws}=fixture(t);const before=workspaceStamp(ws);fs.mkdirSync(path.join(root,'.venv'));fs.writeFileSync(path.join(root,'.venv','pyvenv.cfg'),'test');assert.deepEqual(workspaceChanges(before,workspaceStamp(ws)),[]);fs.writeFileSync(path.join(root,'app.py'),'print(1)');const after=workspaceStamp(ws);assert.deepEqual(workspaceChanges(before,after),['app.py']);fs.writeFileSync(path.join(root,'app.py'),'print(2)');assert.deepEqual(workspaceChanges(after,workspaceStamp(ws)),['app.py']);});
+test('metadata observation ignores venv setup but detects created and modified source files',t=>{
+ const {root,ws}=fixture(t);const before=workspaceStamp(ws);
+ fs.mkdirSync(path.join(root,'.venv'));fs.writeFileSync(path.join(root,'.venv','pyvenv.cfg'),'test');
+ assert.deepEqual(workspaceChanges(before,workspaceStamp(ws)),[]);
+ const source=path.join(root,'app.py');fs.writeFileSync(source,'print(1)');
+ // Back-to-back writes of equal length can share a filesystem timestamp.
+ fs.utimesSync(source,1,1);
+ const after=workspaceStamp(ws);assert.deepEqual(workspaceChanges(before,after),['app.py']);
+ fs.writeFileSync(source,'print(2)');
+ assert.deepEqual(workspaceChanges(after,workspaceStamp(ws)),['app.py']);
+});
 test('inspection and setup are not implementation evidence',()=>{for(const command of ['ls -la','git status --short','cat docs/test.py','python3 --version','ls -la 2>&1'])assert.equal(shellAction(command),false,command);assert(shellAction('python3 -m venv .venv'));assert(!actionEvidence('shell',{command:'python3 -m venv .venv'},{code:0,workspaceChanges:[]},true));assert(actionEvidence('shell',{command:'python3 -m venv .venv'},{code:0,workspaceChanges:[]}));assert(actionEvidence('shell',{command:'cat > app.py'},{code:0,workspaceChanges:['app.py']},true));});
 test('retry wording restores unfinished plan instead of reclassifying as casual answer',()=>{assert.equal(taskMode("lets try this again, first ground your plan",{state:'incomplete'}),'resume');assert.equal(taskMode("let’s try this again, first ground your plan",{state:'active'}),'resume');});
 test('repeated grounding cannot run indefinitely, but novel observations have no fixed budget',()=>{const g=new ProgressGuard();for(let n=0;n<120;n++)g.observe('read_file',{path:'f'+n},'unique '+n);assert(!g.shouldStop());for(let n=0;n<4;n++)g.observe('read_file',{path:'a'},'same');assert(g.guidance());for(let n=0;n<3;n++)g.observe('read_file',{path:'a'},'same');assert(g.shouldStop());g.observe('edit_file',{path:'a'},{applied:true,saved:true});assert(!g.shouldStop());});
@@ -3491,9 +3584,9 @@ TCODE_agent_progress_regression
 if [[ "${1:-}" == --version ]]; then printf "tcode %s\n" "$VERSION"; exit 0; fi
 if [[ "${1:-}" == --help || "${1:-}" == -h ]]; then
   cat <<'HELP'
-Usage: bash openwork-ide-v0.1.36.sh [workspace]
-       bash openwork-ide-v0.1.36.sh --setup-only|--doctor|--test|--smoke|--repair|--host-check|--pty-test|--qualify|--benchmark-memory|--install-command [workspace]
-       bash openwork-ide-v0.1.36.sh --extract-only /path/to/new-folder
+Usage: tcode [workspace]
+       tcode --setup-only|--doctor|--test|--smoke|--repair|--host-check|--pty-test|--qualify|--benchmark-memory|--install-command [workspace]
+       tcode --extract-only /path/to/new-folder
 --version prints the release version without installing dependencies.
 No arguments opens the current directory. Requires Linux, Bash and base OS utilities.
 First launch installs missing system prerequisites, Bun and OpenTUI automatically.

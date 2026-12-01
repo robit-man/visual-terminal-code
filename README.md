@@ -4,34 +4,46 @@
 
 `tcode` brings a visual source editor, filesystem explorer, native host terminals and model-driven development into a single Linux terminal. Built on [OpenTUI](https://github.com/anomalyco/opentui) and [Bun](https://bun.sh), without Electron, a browser or a separate IDE.
 
-![Version](https://img.shields.io/badge/version-0.1.29-gray) ![Platform](https://img.shields.io/badge/platform-Linux-gray) ![Status](https://img.shields.io/badge/status-experimental-gray)
+![Platform](https://img.shields.io/badge/platform-Linux-gray) ![Status](https://img.shields.io/badge/status-experimental-gray)
 
 ## Install / update
 
-Run the same command for a fresh installation or an upgrade:
+Install or update with npm on Linux.
+
+```bash
+npm install -g visual-terminal-code
+tcode --version
+tcode
+```
+
+The first launch provisions Bun and OpenTUI. Run `tcode --setup-only` to provision them before opening the IDE. From a repository checkout, `npm install -g .` installs the local version. If you previously installed the standalone launcher, use `command -v tcode` to check which installation your shell selects.
+
+### Standalone Bash installation
+
+Run the same command for a fresh installation or an upgrade.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/robit-man/visual-terminal-code/main/code.sh -o /tmp/tcode-install.sh && bash /tmp/tcode-install.sh --setup-only
 ```
 
-Then launch from any directory:
+Then launch from any directory.
 
 ```bash
 tcode
 ```
 
-If `tcode` is not yet on your PATH:
+Add the standalone launcher to your shell's PATH if needed.
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 hash -r
 ```
 
-Add the export to your shell startup configuration if needed. Verify the active release with `tcode --version` (currently `tcode 0.1.29`).
+Add the export to your shell startup configuration if needed. Verify the active release with `tcode --version`.
 
 The standalone Bash launcher automatically provisions missing prerequisites, Bun and OpenTUI. Linux x86-64 and ARM64 are targeted, including glibc and musl systems. No preinstalled Bun, Node.js, npm or compiler is required. Initial setup requires internet access, Bash and ordinary base OS utilities; the one-liner additionally requires curl. If curl is unavailable, download `code.sh` using another available method and run `bash code.sh --setup-only`. Administrator privileges may be requested only for missing system packages. Run the launcher as your ordinary user, not with sudo.
 
-### Automatic command takeover
+### Standalone command upgrades
 
 Each successful upgrade replaces the existing managed `tcode` launcher, including managed duplicates in accessible user-owned PATH directories. The previous launcher stays active if dependency provisioning fails. Unrelated executables and symlinks are not overwritten. Existing workspace preferences, conversations, approvals and memory are preserved. Older application versions remain on disk.
 
@@ -65,7 +77,7 @@ A new directory starts a fresh workspace. Previously opened directories recall t
                  │                              │ Ctx ~4096/8192 · free …
 ```
 
-*Layout schematic, not a screenshot.* The interface is grayscale, with colored source syntax and native terminal output. Shared thin boundaries are draggable; menus and confirmations appear as centered modal overlays.
+*Layout schematic.* The interface and embedded terminals use your host terminal’s background, including its transparency settings. Syntax highlighting and explicit background colors used by programs in the embedded terminal remain visible. The gray pane borders are draggable, and menus and confirmations appear in centered dialogs.
 
 ## Development environment
 
@@ -301,9 +313,32 @@ cd visual-terminal-code-src
 bash run.sh --test
 ```
 
+## npm releases
+
+Run the release script from a Linux checkout with Node.js, npm, Python 3, `script` from util-linux, and the Bash launcher's system prerequisites. The runner needs internet access to provision Bun and the locked OpenTUI dependencies.
+
+```bash
+./release.sh --check            # CI validation, also available as npm test
+./release.sh --publish          # Validate and publish with NPM_TOKEN from the environment
+./release.sh "$NPM_TOKEN"        # Validate and publish with a positional token
+```
+
+The script checks shell and JavaScript syntax, verifies the package contents and version, installs the tarball in a temporary npm prefix, and runs the Bun tests, native smoke suite including the PTY, and memory benchmark. It publishes the same tarball only after those checks pass. Live model qualification uses the separate `tcode --qualify` command above.
+
+Store `NPM_TOKEN` as a CI secret. For an interactive release, read it without echoing and pass it through the environment.
+
+```bash
+read -rsp 'npm token: ' NPM_TOKEN
+printf '\n'
+NPM_TOKEN="$NPM_TOKEN" ./release.sh --publish
+unset NPM_TOKEN
+```
+
+For a new release, update `package.json` and the embedded application and launcher versions in `code.sh` together. Regenerate `package-lock.json` with `npm install --package-lock-only`.
+
 ## Project status
 
-**v0.1.29 — Experimental.** The packaged validation report records 229 passing portable regression tests, including real Bash launcher replacement, filesystem changes, shell verification, mocked HTTP inference streams, context management, memory retrieval and execution recovery. Native OpenTUI interaction, live Bun PTY behavior, live provider inference and external web transport have not been fully qualified in the build environment. Scripted-model tests do not establish live-model reliability or state-of-the-art coding performance.
+**Experimental.** The release checks exercise native OpenTUI interaction, a real Bun PTY, Bash launcher replacement, filesystem changes, shell verification, mocked inference streams, context management, memory retrieval and execution recovery. Live provider inference and external web transport require separate qualification.
 
 Known limitations include heuristic task classification and dependency resolution, approximate token accounting, bounded retrieval and source scanning, lexical rather than full grammar syntax highlighting, emulator-dependent external file drops, no full LSP or DAP integration and no restoration of live terminal processes. Agent progress safeguards reduce certain loops but cannot guarantee successful implementation by an arbitrary model.
 

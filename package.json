@@ -1,0 +1,26 @@
+{
+  "name": "visual-terminal-code",
+  "version": "0.1.38",
+  "description": "Terminal-native Linux IDE with an editor, native terminals, and coding agents",
+  "bin": {
+    "tcode": "bin/tcode"
+  },
+  "files": [
+    "bin/tcode",
+    "code.sh"
+  ],
+  "os": ["linux"],
+  "cpu": ["x64", "arm64"],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/robit-man/visual-terminal-code.git"
+  },
+  "scripts": {
+    "test": "bash ./release.sh --check",
+    "prepublishOnly": "bash ./release.sh --check"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  }
+}
