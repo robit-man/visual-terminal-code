@@ -90,7 +90,7 @@ A new directory starts a fresh workspace. Previously opened directories recall t
                  │                              │ Ctx ~4096/8192 · free …
 ```
 
-*Layout schematic.* The interface and embedded terminals use your host terminal’s background, including its transparency settings. Syntax highlighting and explicit background colors used by programs in the embedded terminal remain visible. The gray pane borders are draggable, and menus and confirmations appear in centered dialogs.
+*Layout schematic.* The interface and embedded terminals use your host terminal’s default background, including its transparency settings. Text selections use the terminal palette. Syntax highlighting and explicit background colors used by programs in the embedded terminal remain visible. The gray pane borders are draggable, and menus and confirmations appear in centered dialogs.
 
 ## Development environment
 

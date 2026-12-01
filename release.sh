@@ -176,6 +176,7 @@ printf '[release] Testing the installed application\n'
 
   tcode --setup-only
   [[ ! -e "$TCODE_BIN_DIR" ]] || fail 'The npm launcher tried to register a standalone command.'
+  python3 "$repo_dir/scripts/check-terminal-background.py" "$(command -v vtcode)"
   tcode --test
   tcode --smoke
   tcode --benchmark-memory

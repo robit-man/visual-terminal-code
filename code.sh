@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Terminal IDE 0.1.39 — self-extracting Linux launcher (source embedded below).
+# Terminal IDE 0.1.40 — self-extracting Linux launcher (source embedded below).
 set -Eeuo pipefail
 original_umask=$(umask)
 umask 077
-VERSION=0.1.39
+VERSION=0.1.40
 log(){ printf '[setup] %s\n' "$*" >&2; }
 die(){ log "ERROR: $*"; exit 1; }
 extract_payload(){
@@ -357,17 +357,18 @@ Regression fixture reproduces the repeated inspection and two rejected plan upda
 Run the newest standalone script with `--setup-only` (or launch directly) to provision the release and replace the previous managed `tcode` command. `--install-command` now also provisions dependencies before activating the release. Registration discovers the currently active managed executable, updates managed duplicates in user-owned absolute PATH directories and conventional `~/.local/bin` / `~/bin` locations, and atomically replaces each launcher. It refuses unrelated executables and symlinks rather than overwriting them, and reports registration failures instead of claiming setup success. No sudo is needed for registration; run setup as your normal user. Ordinary `tcode` launches do not register again. `tcode --version` displays the active release without requiring Bun. Use `hash -r` if your shell cached an old executable location. Aliases/functions and inaccessible or unlisted custom locations are not rewritten. No changes to workspace state, memory or inference behavior. Previous version directories remain on disk; a failed dependency setup does not change the active launcher. `TCODE_REGISTER=0` still explicitly opts out of registration.
 TCODE_34f4d3fb2a9332cd4cf7cf36
   cat > "$dest/TEST-RESULTS.txt" <<'TCODE_21165c31b02871f8262b4b1d'
-Terminal IDE 0.1.39 validation on Linux x86-64 (glibc)
+Terminal IDE 0.1.40 validation on Linux x86-64 (glibc)
 Bun 1.3.14: 235 tests passed across 32 files.
 All 11 native smoke checks passed, including the real Bun PTY and terminal background inheritance.
 Memory retrieval benchmark: all 48 identifiers matched within the first five results.
 The npm tarball installer, both CLI names, standalone launcher migration, help, version, and source extraction passed in isolated prefixes.
+The installed command was also launched in a PTY to verify terminal-default background output.
 Live model inference is a separate qualification.
 TCODE_21165c31b02871f8262b4b1d
   cat > "$dest/package.json" <<'TCODE_a5ca1f54d3d25127e7bbb5b9'
 {
   "name": "openwork-ide",
-  "version": "0.1.39",
+  "version": "0.1.40",
   "private": true,
   "type": "module",
   "description": "Standalone terminal-native developer workspace using OpenTUI",
@@ -444,7 +445,7 @@ TCODE_BUN_LOCK
 #!/usr/bin/env bash
 set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
-VERSION=0.1.39
+VERSION=0.1.40
 MIN_BUN=1.3.14
 MODE=launch
 INVOKED_FROM_TCODE=${TCODE_INVOKED:-0}
@@ -799,6 +800,9 @@ try{
   assert(s.captureCharFrame().includes('main.js'),'expanded child not rendered');
   await clickRow(1);assert.equal(w.active,path.join('src','main.js'),'file did not open');
   assertHostBackground();
+  app.editor.setSelection(0,5);await render();
+  assert(spans().some(({text,bg})=>text==='hello'&&bg.intent==='indexed'&&bg.slot===4),'selection did not use the terminal palette');
+  app.editor.resetSelection();await render();
   await clickRow(0);assert(!w.expanded.has('src'),'directory did not collapse');
   const drag=async(node,dx,dy)=>{const x=node.screenX+Math.floor(node.width/2),y=node.screenY+Math.floor(node.height/2);await s.mockMouse.drag(x,y,x+dx,y+dy);await render();};
   let before=p.left.width;await drag(p.leftSplit,9,0);assert.equal(p.left.width,before+9,'explorer width');
@@ -1538,9 +1542,10 @@ import {verticalRule,horizontalRule,menus,menuItems} from './chrome.js';
 export async function createApp({renderer,workspace=process.argv[2]||process.cwd(),interactive=true,completionGenerator,completionDelay=160,agentGenerator=providerChat,agentTurn,modelLoader,stateDirectory}={}){
 const host=hostEnvironment();
 const ws=new Workspace(workspace);
-const C={text:RGBA.defaultForeground(),clear:RGBA.fromValues(0,0,0,0),muted:'#929292',active:'#a0a0a0',highlight:'#ffffff',selection:'#484848'};
-const r=renderer??await createCliRenderer({exitOnCtrlC:false,backgroundColor:C.clear,useMouse:true,enableMouseMovement:true});
-const inputColors={backgroundColor:C.clear,focusedBackgroundColor:C.clear,textColor:C.text,focusedTextColor:C.text,cursorColor:C.text,selectionBg:C.selection,selectionFg:C.highlight};
+const terminalBackground=RGBA.defaultBackground();
+const C={text:RGBA.defaultForeground(),muted:'#929292',active:'#a0a0a0',highlight:'#ffffff'};
+const r=renderer??await createCliRenderer({exitOnCtrlC:false,backgroundColor:terminalBackground,useMouse:true,enableMouseMovement:true});
+const inputColors={textColor:C.text,cursorColor:C.text,selectionBg:RGBA.fromIndex(4),selectionFg:RGBA.fromIndex(15)};
 let closed=false,agentAbort,steering,agentPhase='idle',refreshTimer,sessionTimer,gitPending=0;
 function shutdown(){if(closed)return;persistSession();persistWorkspace();closed=true;capacityAbort?.abort();clearInterval(refreshTimer);clearInterval(sessionTimer);clearInterval(completionTimer);completion.reset();warmup.stop();r.removePostProcessFn?.(paintGhost);if(interactive){process.off('SIGTERM',shutdown);process.off('SIGINT',shutdown);}agentAbort?.abort();for(const session of terminalSessions.values())stopSession(session);r.destroy();}
 if(interactive){process.on('SIGTERM',shutdown);process.on('SIGINT',shutdown);}
@@ -1583,7 +1588,7 @@ const status=text(root,'',{height:1,wrapMode:'none',truncate:true});
 // Absolute sibling overlay: no changes to the workspace flex layout.
 const overlay=box(root,{position:'absolute',top:0,left:0,width:'100%',height:'100%',zIndex:100,visible:false,alignItems:'center',justifyContent:'center'});
 // Fill beneath dialogs with terminal-default cells to clear the pane text underneath.
-const cmdBox=box(overlay,{width:64,height:8,flexShrink:0,border:true,borderColor:C.active,backgroundColor:RGBA.defaultBackground(),overflow:'hidden'});
+const cmdBox=box(overlay,{width:64,height:8,flexShrink:0,border:true,borderColor:C.active,backgroundColor:terminalBackground,overflow:'hidden'});
 const modalTitle=text(cmdBox,'',{height:1,wrapMode:'none',truncate:true});
 const modalDetail=text(cmdBox,'',{height:1,width:'100%',fg:C.text,wrapMode:'none',truncate:true,visible:false});
 const cmd=new TextareaRenderable(r,{id:'command',height:1,width:'100%',wrapMode:'none',...inputColors});cmdBox.add(cmd);
@@ -1671,8 +1676,8 @@ function paintGhost(buffer){
  const spinning=autocomplete&&editorViews.get(editorDock.active)?.completionArmed&&(completion.pending||warmup.state==='loading')&&contextAllowed(ws.active);
  if(!plan&&!spinning)return;
  buffer.pushScissorRect(view.screenX,view.screenY,view.width,view.height);
- try{for(const row of plan?.rows||[]){const x=view.screenX+row.col,y=view.screenY+row.row;if(row.ghost)buffer.drawText(row.ghost,x,y,ghostColor,C.clear);if(row.tail)buffer.drawText(row.tail,x+view.editBuffer.measureText(row.ghost),y,C.text,C.clear);}
- if(spinning){const cursor=view.visualCursor,idx=view.editBuffer.cellOffsetToStringIndex(view.logicalCursor.offset),first=plan?.rows[0];const cell=spinnerCell({row:cursor.visualRow,col:cursor.visualCol,suffix:view.plainText.slice(idx),width:view.width,height:view.height,measure:t=>view.editBuffer.measureText(t),occupied:first?view.editBuffer.measureText(first.ghost+first.tail):0});if(cell)buffer.drawText(cell.text,view.screenX+cell.col,view.screenY+cell.row,ghostColor,C.clear);}
+ try{for(const row of plan?.rows||[]){const x=view.screenX+row.col,y=view.screenY+row.row;if(row.ghost)buffer.drawText(row.ghost,x,y,ghostColor);if(row.tail)buffer.drawText(row.tail,x+view.editBuffer.measureText(row.ghost),y,C.text);}
+ if(spinning){const cursor=view.visualCursor,idx=view.editBuffer.cellOffsetToStringIndex(view.logicalCursor.offset),first=plan?.rows[0];const cell=spinnerCell({row:cursor.visualRow,col:cursor.visualCol,suffix:view.plainText.slice(idx),width:view.width,height:view.height,measure:t=>view.editBuffer.measureText(t),occupied:first?view.editBuffer.measureText(first.ghost+first.tail):0});if(cell)buffer.drawText(cell.text,view.screenX+cell.col,view.screenY+cell.row,ghostColor);}
  }finally{buffer.popScissorRect();}
 }
 r.addPostProcessFn(paintGhost);
