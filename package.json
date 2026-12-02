@@ -1,6 +1,6 @@
 {
   "name": "visual-terminal-code",
-  "version": "0.1.42",
+  "version": "0.1.43",
   "description": "Terminal-native Linux IDE with an editor, native terminals, and coding agents",
   "bin": {
     "vtcode": "bin/tcode"

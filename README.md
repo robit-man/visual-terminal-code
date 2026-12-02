@@ -146,7 +146,7 @@ Context includes surrounding code, unsaved buffers, project structure, README fi
 
 The chat agent can inspect a repository, create and edit files, apply unified patches, execute shell commands and verify changes. Unlike inline autocomplete, direct conversational-agent edits are saved automatically, subject to file conflict and path safeguards.
 
-Planning is adaptive rather than mandatory. Complex tasks receive an advisory planning pass; simple requests can proceed directly. The harness tracks the objective, outstanding steps and execution evidence, archives obsolete plans on explicit task pivots and attempts to recover from repetitive inspection or bookkeeping loops.
+Complex tasks can start with an advisory planning pass. Simple requests can proceed directly. The harness tracks the objective, outstanding steps and execution evidence, and archives obsolete plans on explicit task pivots.
 
 ```text
  User objective / steering
@@ -165,7 +165,7 @@ Planning is adaptive rather than mandatory. Complex tasks receive an advisory pl
             +--------- Next action <--------+
 ```
 
-There is no fixed overall tool-round budget. Nonproductive recovery is bounded; a stalled task is marked incomplete rather than silently reported as finished. The harness maintains evidence automatically and accepts short evidence references such as `E1`. Successful tool execution is not proof that the requested implementation is correct.
+The agent can repeat diagnostics, retry commands, and revise its plan while retaining its configured tools. A final model response ends the run. The tracked plan stays incomplete when steps or required evidence are missing. The harness records evidence automatically and accepts short references such as `E1` in plan updates.
 
 Submit steering messages while the agent is active; they take effect at the next safe execution boundary. Completed operations are not automatically rolled back. Click transcript entries to inspect streamed tool arguments, shell output, exit codes, applied diffs and provider-exposed reasoning. Reopen a session and enter `continue` to resume an unfinished task.
 
@@ -353,7 +353,7 @@ For a new release, update `package.json` and the embedded application and launch
 
 ## Project status
 
-**Experimental.** The release checks exercise native OpenTUI interaction, a real Bun PTY, Bash launcher replacement, filesystem changes, shell verification, mocked inference streams, context management, memory retrieval and execution recovery. Live provider inference and external web transport require separate qualification.
+**Experimental.** The release checks exercise native OpenTUI interaction, a real Bun PTY, Bash launcher replacement, filesystem changes, shell verification, mocked inference streams, context management, memory retrieval and repeated command execution. Live provider inference and external web transport require separate qualification.
 
 Known limitations include heuristic task classification and dependency resolution, approximate token accounting, bounded retrieval and source scanning, emulator-dependent external file drops, no full LSP or DAP integration and no restoration of live terminal processes. Agent progress safeguards reduce certain loops but cannot guarantee successful implementation by an arbitrary model.
 
