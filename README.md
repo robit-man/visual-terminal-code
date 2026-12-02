@@ -169,6 +169,12 @@ The agent can repeat diagnostics, retry commands, and revise its plan while reta
 
 Submit steering messages while the agent is active; they take effect at the next safe execution boundary. Completed operations are not automatically rolled back. Click transcript entries to inspect streamed tool arguments, shell output, exit codes, applied diffs and provider-exposed reasoning. Reopen a session and enter `continue` to resume an unfinished task.
 
+### Long-running shell jobs
+
+After 30 seconds or 1 MiB of combined output, a shell tool can hand control back with a job ID, elapsed time, time since the last output, and an output excerpt. The command keeps running in the current IDE process. The agent can use `shell_status` to inspect it or wait longer, or `shell_stop` to request termination. A later prompt in the same chat can check the job. Use **Agent → Shell jobs** to stop a job directly. Closing the IDE stops its jobs.
+
+The shell captures up to 1,048,576 characters per stream, keeping the beginning and end. The capture limit applies to retained output. The process continues even if it produces more. Direct file edits support UTF-8 files up to 8 MiB and unified patches up to 2 MiB.
+
 ### Approval policies
 
 | Policy | Behavior |
@@ -188,10 +194,12 @@ The web research subsystem adapts the discovery, fetch, crawl and local-index ar
 | --- | --- |
 | `web_search` | Discover public results through DuckDuckGo HTML, or search saved session documents offline |
 | `web_fetch` | Fetch a public page, extract documentation and code examples, and archive the result |
-| `web_crawl` | Capture related pages in a bounded same-origin crawl |
+| `web_crawl` | Capture up to 32 related pages at depth four in a same-origin crawl |
 | `web_read` | Recall captured page content by artifact ID and character offset |
 | `memory_search` | Retrieve relevant historical evidence, including documentation |
 | `memory_read` | Read archived evidence in pages |
+
+Web requests can receive up to 25 MiB per response and have up to 90 seconds to finish. Captures retain up to 1,048,576 extracted characters.
 
 The intended research loop is to identify dependency versions, recall existing documentation, search when necessary, fetch official sources, archive them and then implement against the retrieved references. Search snippets are discovery metadata, not verified source content. Captured pages include source URLs, retrieval timestamps, MIME types and response hashes. The archive survives restarts of the same agent session and participates in the existing memory retrieval pipeline.
 
